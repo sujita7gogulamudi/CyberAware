@@ -1,0 +1,44 @@
+{
+  "scenarios": [
+    {
+      "type": "EMAIL",
+      "isPhishing": true,
+      "content": {
+        "subject": "URGENT: Action Required on Invoice #INV-83341",
+        "sender": "accounts-payable@microsft-billing.com",
+        "time": "15 minutes ago",
+        "body": "<p>Dear Client,</p><p>Your recent invoice #INV-83341 is overdue. Failure to remit payment within 24 hours will result in service suspension.</p><p>Please review the attached invoice and process payment immediately through our secure portal: <a href='http://microsft-billing.com/portal/pay?id=83341' data-flag-id='suspicious-link'>View Invoice & Pay</a>.</p><p>Thank you for your prompt attention to this matter.</p><p><span data-flag-id='urgent-tone'>This is an automated message. Do not reply.</span></p>"
+      },
+      "redFlags": [
+        { "id": "sender-address", "description": "The sender's domain 'microsft-billing.com' is a typosquatting attempt on 'microsoft.com'." },
+        { "id": "suspicious-link", "description": "The link goes to an HTTP (insecure) site and uses the same typosquatted domain." },
+        { "id": "urgent-tone", "description": "The message uses urgent and threatening language to pressure the user into acting quickly." }
+      ],
+      "analysis": {
+        "scan_link": "Verdict: MALICIOUS\n- Typosquatting Detected: \"microsft\" instead of \"microsoft\".\n- Insecure Protocol: Uses HTTP, credentials would be sent unencrypted.",
+        "check_sender": "Verdict: SUSPICIOUS\n- Domain \"microsft-billing.com\" was registered 3 days ago.\n- No legitimate sender history found.",
+        "inspect_headers": "Verdict: FAILED\n- SPF and DKIM checks failed.\n- Originating IP is on a known spam blacklist.",
+        "explanation": "This email is a classic phishing attempt using typosquatting, a sense of urgency, and a suspicious link to a fake payment portal to steal financial information."
+      },
+      "availableTools": ["scan_link", "check_sender", "inspect_headers"]
+    },
+    {
+      "type": "SMS",
+      "isPhishing": true,
+      "content": {
+        "sender": "FedEx",
+        "time": "9:41 AM",
+        "body": "Your package with tracking ID 8192003-US is pending. Please confirm your delivery address to avoid additional fees: <a href='http://fedex-reschedule-us.info/track' data-flag-id='suspicious-link'>fedex-reschedule-us.info</a>"
+      },
+      "redFlags": [
+        { "id": "suspicious-link", "description": "The URL 'fedex-reschedule-us.info' is not the official FedEx domain (fedex.com)." },
+        { "id": "sender-id", "description": "Legitimate companies usually send from a short code, not just a generic name like 'FedEx'." }
+      ],
+      "analysis": {
+        "scan_link": "Verdict: MALICIOUS\n- Suspicious TLD: The '.info' top-level domain is uncommon for a major shipping company.\n- Impersonation: The domain is designed to look official but is not fedex.com.",
+        "explanation": "This is a smishing (SMS phishing) attack. The link leads to a fake website designed to harvest personal information and potentially credit card details under the guise of paying a redelivery fee."
+      },
+      "availableTools": ["scan_link"]
+    }
+  ]
+}

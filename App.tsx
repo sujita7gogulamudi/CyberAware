@@ -55,24 +55,26 @@ const App: React.FC = () => {
 
         // Use a short timeout to make the transition feel deliberate and smooth
         setTimeout(() => {
-            try {
-                const scenarios = getScenarios(simSettings.type, TOTAL_QUESTIONS);
-                if (scenarios.length === 0) {
-                    throw new Error(`No scenarios available for the selected type: ${simSettings.type}.`);
+            (async () => {
+                try {
+                    const scenarios = await getScenarios(simSettings.type, TOTAL_QUESTIONS);
+                    if (!Array.isArray(scenarios) || scenarios.length === 0) {
+                        throw new Error(`No scenarios available for the selected type: ${simSettings.type}.`);
+                    }
+                    setScenarios(scenarios);
+                    setAppState(AppState.SIMULATION);
+                } catch (err) {
+                    console.error(err);
+                    let errorMessage = 'Failed to load simulation scenarios. The selected module might not be available.';
+                    if (err instanceof Error) {
+                        errorMessage = err.message;
+                    }
+                    setError(errorMessage);
+                    setAppState(AppState.HOME);
+                } finally {
+                    setIsLoading(false);
                 }
-                setScenarios(scenarios);
-                setAppState(AppState.SIMULATION);
-            } catch (err) {
-                console.error(err);
-                let errorMessage = 'Failed to load simulation scenarios. The selected module might not be available.';
-                if (err instanceof Error) {
-                    errorMessage = err.message;
-                }
-                setError(errorMessage);
-                setAppState(AppState.HOME);
-            } finally {
-                setIsLoading(false);
-            }
+            })();
         }, 500);
     }, []);
 
