@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CyberAware - Phishing Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --color-primary: 243 244 246; /* gray-100 */
+            --color-secondary: 255 255 255; /* white */
+            --color-accent: 240 0 184; /* hot pink */
+            --color-text-base: 31 41 55; /* gray-800 */
+            --color-text-subtle: 107 114 128; /* gray-500 */
+            --color-accent-contrast: 255 255 255; /* white */
+        }
+        .dark {
+            --color-primary: 10 5 25; /* Deeper midnight blue */
+            --color-secondary: 20 10 40; /* Darker card background */
+            --color-accent: 240 0 184; /* hot pink */
+            --color-text-base: 234 224 252; /* lavender */
+            --color-text-subtle: 163 150 183; /* Lighter muted lavender for readability */
+            --color-accent-contrast: 13 2 33; /* midnight blue */
+        }
+        body {
+            background-color: rgb(var(--color-primary));
+            color: rgb(var(--color-text-base));
+        }
+        .dark body {
+             background-image: radial-gradient(circle at top, rgb(var(--color-primary)) 0%, rgb(var(--color-secondary)) 100%);
+        }
+        .text-glow {
+            text-shadow: 0 0 8px rgb(var(--color-accent) / 0.8), 0 0 20px rgb(var(--color-accent) / 0.5);
+        }
+        .shadow-glow {
+            box-shadow: 0 0 20px 2px rgb(var(--color-accent) / 0.6);
+        }
+        .grid-bg { 
+            background-image: 
+                linear-gradient(rgb(var(--color-accent)/0.08) 1px, transparent 1px), 
+                linear-gradient(to right, rgb(var(--color-accent)/0.08) 1px, transparent 1px); 
+            background-size: 20px 20px; 
+            background-color: rgb(var(--color-primary));
+        }
+        .svg-glow {
+            filter: drop-shadow(0 0 4px currentColor);
+        }
+
+        /* Threat Intel Animations */
+        @keyframes data-flow {
+            to { stroke-dashoffset: 0; }
+        }
+        @keyframes node-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); } /* Increased pulse effect */
+        }
+        @keyframes fade-in-grow {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slide-in {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes path-draw {
+            to { stroke-dashoffset: 0; }
+        }
+        @keyframes lock-transform {
+            0% { opacity: 0; transform: scale(0.5) rotate(-45deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        @keyframes boundary-glow {
+            0%, 100% { box-shadow: 0 0 5px 2px transparent; }
+            50% { box-shadow: 0 0 10px 4px #ef4444; }
+        }
+        @keyframes file-flash-red {
+            0% { fill: #60a5fa; }
+            50% { fill: #ef4444; }
+            100% { fill: #ef4444; } /* MODIFIED: Stays red */
+        }
+        /* ADDED/MODIFIED Keyframes */
+        @keyframes jiggle {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            25% { transform: translateX(-3px) rotate(-0.5deg); }
+            75% { transform: translateX(3px) rotate(0.5deg); }
+        }
+        @keyframes fade-in-solid {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .anim-data-path {
+            stroke-dasharray: 10;
+            stroke-dashoffset: 200;
+            animation: data-flow 6s linear infinite;
+        }
+        .anim-node {
+            animation: node-pulse 2.0s ease-in-out infinite; /* Slightly faster pulse */
+        }
+        .anim-attacker-node {
+            animation: fade-in-grow 1s ease-out forwards;
+        }
+        .anim-phishing-hook {
+            stroke-dasharray: 500;
+            stroke-dashoffset: 500;
+            animation: path-draw 2s ease-out forwards;
+        }
+        .anim-ransom-lock {
+            animation: lock-transform 0.5s ease-out forwards;
+        }
+        /* REVISED BITB Animations */
+        .anim-bitb-fake-window {
+            /* Chain two animations: slide-in once, then jiggle infinitely after a delay */
+            animation: slide-in 0.8s ease-out forwards, jiggle 0.4s ease-in-out infinite 2.5s;
+        }
+        .anim-bitb-boundary {
+            animation: boundary-glow 2s ease-in-out infinite 2s;
+        }
+        /* ADDED Text animation */
+        .anim-encrypted-text {
+            animation: fade-in-solid 0.5s ease-out forwards;
+        }
+    </style>
+    <script>
+        // IIFE to set the theme instantly, preventing a flash
+        (function() {
+            try {
+                const theme = localStorage.getItem('theme');
+                if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-primary': 'rgb(var(--color-primary))',
+                        'brand-secondary': 'rgb(var(--color-secondary))',
+                        'brand-accent': 'rgb(var(--color-accent))',
+                        'brand-light': 'rgb(var(--color-text-base))',
+                        'brand-subtle': 'rgb(var(--color-text-subtle))',
+                        'brand-accent-contrast': 'rgb(var(--color-accent-contrast))',
+                    },
+                    fontFamily: {
+                        'sans': ['Space Mono', 'monospace'],
+                        'mono': ['Space Mono', 'monospace'],
+                        'display': ['Oxanium', 'sans-serif'],
+                    },
+                    keyframes: {
+                        'fade-in': {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        'fade-in-down': {
+                            '0%': { opacity: '0', transform: 'translateY(-20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                    },
+                    animation: {
+                        'fade-in': 'fade-in 0.5s ease-out forwards',
+                        'fade-in-down': 'fade-in-down 0.5s ease-out forwards',
+                    },
+                },
+            },
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.2.1",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.25.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-brand-primary text-brand-light">
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

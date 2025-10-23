@@ -1,0 +1,5 @@
+{
+  "name": "CyberAware",
+  "description": "An advanced, AI-powered phishing awareness and training system that simulates realistic attacks across email, SMS, QR codes, and social media to enhance user cybersecurity skills.",
+  "requestFramePermissions": []
+}
