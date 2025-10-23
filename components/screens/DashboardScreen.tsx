@@ -6,6 +6,7 @@ import { trainingPersistenceService } from '../../services/trainingPersistenceSe
 import Button from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import AnalyticsCharts from '../ui/AnalyticsCharts';
+import CyberChatbot from '../ui/CyberChatbot';
 
 interface DashboardScreenProps {
     stats: UserStats;
@@ -204,6 +205,11 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
             </div>
 
             <AnalyticsCharts stats={stats} filter={selectedFilter} />
+
+            <div className="mt-12 mb-8">
+                <h2 className="text-3xl font-bold text-brand-light mb-6 font-display text-center">Cybersecurity Assistant</h2>
+                <CyberChatbot />
+            </div>
             
             <div className="text-center mt-12">
                 <Button onClick={onBack} variant="secondary">Back to Home</Button>

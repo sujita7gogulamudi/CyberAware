@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@google/genai": "^1.25.0",
+    "@google/generative-ai": "^0.24.1",
     "@types/react-router-dom": "^5.3.3",
     "bcryptjs": "^2.4.3",
     "jsonwebtoken": "^9.0.2",
