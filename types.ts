@@ -37,9 +37,48 @@ export type IconName =
 export enum AppState {
     HOME = 'HOME',
     SIMULATION = 'SIMULATION',
+    MULTIPLAYER = 'MULTIPLAYER',
     RESULTS = 'RESULTS',
     DASHBOARD = 'DASHBOARD',
     THREAT_INTEL = 'THREAT_INTEL',
+}
+
+// Multiplayer types
+export enum MultiplayerRole {
+    ATTACKER = 'attacker',
+    DEFENDER = 'defender',
+}
+
+export interface MultiplayerAction {
+    type: string;
+    timestamp: Date;
+    data: any;
+}
+
+export interface MultiplayerParticipant {
+    userId: string;
+    role: MultiplayerRole;
+    joinedAt: Date;
+    score: number;
+    actions: MultiplayerAction[];
+}
+
+export interface MultiplayerSession {
+    _id: string;
+    scenarioId: string;
+    status: 'waiting' | 'in-progress' | 'completed';
+    participants: MultiplayerParticipant[];
+    maxParticipants: number;
+    createdAt: Date;
+    completedAt?: Date;
+    scenarioConfig: {
+        timeLimit?: number;
+        roles: {
+            name: string;
+            description: string;
+            objectives: string[];
+        }[];
+    };
 }
 
 // Simulation types
@@ -211,6 +250,7 @@ export interface ToolResult {
 
 // The core simulation scenario object
 export interface SimulationScenario {
+    scenarioId: string;
     type: SimulationType;
     isPhishing: boolean;
     // UPDATE: Add BitbContent to the content union type
@@ -230,13 +270,19 @@ export interface ScenarioResult {
     scenario: SimulationScenario;
     selectedFlagIds: string[];
     isCorrect: boolean; // Did the user correctly identify it as phishing or safe?
+    score: number; // Points earned in this scenario
+    maxPossibleScore: number; // Maximum points possible for this scenario
 }
 
-// ADD: Add UserAttempt for detailed history tracking
+// Interface for tracking user attempts with detailed information
 export interface UserAttempt {
     vector: SimulationType;
     correct: boolean;
     timestamp: number;
+    score: number;
+    maxPossibleScore: number;
+    selectedFlags: string[];
+    totalFlags: number;
 }
 
 // User statistics

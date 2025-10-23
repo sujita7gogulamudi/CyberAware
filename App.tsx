@@ -1,7 +1,8 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
-import { AppState, SimulationScenario, SimulationSettings, ScenarioResult, UserStats, Difficulty } from './types';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { SimulationScenario, SimulationSettings, ScenarioResult, UserStats, SimulationType, Difficulty } from './types';
 import HomeScreen from './components/screens/HomeScreen';
+import LoginScreen from './components/screens/LoginScreen';
 import SimulationScreen from './components/screens/SimulationScreen';
 import ResultsScreen from './components/screens/ResultsScreen';
 import DashboardScreen from './components/screens/DashboardScreen';
@@ -15,15 +16,18 @@ import ThemeToggle from './components/ui/ThemeToggle';
 
 const TOTAL_QUESTIONS = 5;
 
-const App: React.FC = () => {
-    const [appState, setAppState] = useState<AppState>(AppState.HOME);
-    const [settings, setSettings] = useState<SimulationSettings | null>(null);
-    const [scenarios, setScenarios] = useState<SimulationScenario[]>([]);
-    const [results, setResults] = useState<ScenarioResult[]>([]);
-    const [userStats, setUserStats] = useState<UserStats>(userService.getUser());
-    const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
+    const token = localStorage.getItem('token');
+    const location = useLocation();
+    
+    if (!token) {
+        return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+    
+    return children;
+};
+
+const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [theme, setTheme] = useState<'light' | 'dark'>(() => 
         document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     );
@@ -41,120 +45,192 @@ const App: React.FC = () => {
         });
     }, []);
 
+    return (
+        <div className="min-h-screen bg-brand-primary font-sans flex flex-col items-center justify-center p-4 transition-colors duration-300">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            {children}
+        </div>
+    );
+};
+
+const SimulationRoute: React.FC = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [scenarios, setScenarios] = useState<SimulationScenario[]>([]);
+    const [results, setResults] = useState<ScenarioResult[]>([]);
+    const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [userStats, setUserStats] = useState<UserStats>(userService.getUser());
+
     useEffect(() => {
-        // Load user stats on initial app load
-        setUserStats(userService.getUser());
-    }, []);
+        const loadScenarios = async () => {
+            setIsLoading(true);
+            try {
+                const settings = location.state?.settings || { type: SimulationType.EMAIL, difficulty: Difficulty.EASY };
+                const newScenarios = await getScenarios(settings.type, TOTAL_QUESTIONS);
+                setScenarios(newScenarios);
+            } catch (err) {
+                console.error(err);
+                setError('Failed to load scenarios');
+                navigate('/');
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        loadScenarios();
+    }, [navigate]);
 
-    const startSimulation = useCallback((simSettings: SimulationSettings) => {
-        setIsLoading(true);
-        setError(null);
-        setSettings(simSettings);
-        setResults([]);
-        setCurrentScenarioIndex(0);
-
-        // Use a short timeout to make the transition feel deliberate and smooth
-        setTimeout(() => {
-            (async () => {
-                try {
-                    const scenarios = await getScenarios(simSettings.type, TOTAL_QUESTIONS);
-                    if (!Array.isArray(scenarios) || scenarios.length === 0) {
-                        throw new Error(`No scenarios available for the selected type: ${simSettings.type}.`);
-                    }
-                    setScenarios(scenarios);
-                    setAppState(AppState.SIMULATION);
-                } catch (err) {
-                    console.error(err);
-                    let errorMessage = 'Failed to load simulation scenarios. The selected module might not be available.';
-                    if (err instanceof Error) {
-                        errorMessage = err.message;
-                    }
-                    setError(errorMessage);
-                    setAppState(AppState.HOME);
-                } finally {
-                    setIsLoading(false);
-                }
-            })();
-        }, 500);
-    }, []);
-
-    const handleScenarioComplete = (result: ScenarioResult) => {
+    const handleScenarioComplete = async (result: ScenarioResult) => {
         const newResults = [...results, result];
         setResults(newResults);
-        const updatedStats = userService.updateUserStats(result);
-        setUserStats(updatedStats);
+        
+        try {
+            const updatedStats = await userService.updateUserStats(result);
+            setUserStats(updatedStats);
+            const serverStats = await userService.fetchUserStats();
+            setUserStats(serverStats);
+        } catch (error) {
+            console.error('Failed to update stats:', error);
+            const localStats = userService.updateLocalStats(result);
+            setUserStats(localStats);
+        }
 
         if (currentScenarioIndex < scenarios.length - 1) {
             setCurrentScenarioIndex(prev => prev + 1);
         } else {
-            setAppState(AppState.RESULTS);
+            // When finished, navigate to results and pass the results so ResultsScreen can render them
+            navigate('/results', { state: { results: newResults } });
         }
     };
 
-    const restart = () => {
-        setAppState(AppState.HOME);
-        setScenarios([]);
-        setResults([]);
-        setCurrentScenarioIndex(0);
-        setSettings(null);
-        setError(null);
-    };
+    if (isLoading) {
+        return <Loader message="Loading simulation..." />;
+    }
 
-    const goToDashboard = () => setAppState(AppState.DASHBOARD);
-    const goToHome = () => setAppState(AppState.HOME);
-    const goToThreatIntel = () => setAppState(AppState.THREAT_INTEL);
+    if (error) {
+        return (
+            <div className="flex flex-col items-center justify-center h-screen text-center p-4">
+                <Icon name="alert" className="w-16 h-16 text-red-500 mb-4" />
+                <h2 className="text-2xl font-bold text-brand-light mb-2">An Error Occurred</h2>
+                <p className="text-brand-subtle max-w-md mb-6">{error}</p>
+                <Button onClick={() => navigate('/')} variant="secondary">
+                    Return to Home
+                </Button>
+            </div>
+        );
+    }
 
-    const renderContent = () => {
-        if (isLoading) {
-            return <Loader message="Initializing simulation..." />;
-        }
-        
-        if(error) {
-            return (
-                 <div className="flex flex-col items-center justify-center h-screen text-center p-4">
-                    <Icon name="alert" className="w-16 h-16 text-red-500 mb-4" />
-                    <h2 className="text-2xl font-bold text-brand-light mb-2">An Error Occurred</h2>
-                    <p className="text-brand-subtle max-w-md mb-6">{error}</p>
-                    <Button onClick={restart} variant="secondary">
-                        Return to Home
-                    </Button>
-                 </div>
-            );
-        }
+    const currentScenario = scenarios[currentScenarioIndex];
+    if (!currentScenario) {
+        return <Loader message="Loading next scenario..." />;
+    }
 
-        switch (appState) {
-            case AppState.SIMULATION: {
-                const currentScenario = scenarios[currentScenarioIndex];
-                if (!currentScenario) {
-                    return <Loader message="Loading next scenario..." />;
-                }
-                return (
-                    <SimulationScreen
-                        scenario={currentScenario}
-                        onComplete={handleScenarioComplete}
-                        currentQuestion={currentScenarioIndex + 1}
-                        totalQuestions={TOTAL_QUESTIONS}
-                        key={currentScenarioIndex}
-                    />
-                );
+    return (
+        <div className="w-full max-w-7xl">
+            <SimulationScreen
+                scenario={currentScenario}
+                onComplete={handleScenarioComplete}
+                currentQuestion={currentScenarioIndex + 1}
+                totalQuestions={TOTAL_QUESTIONS}
+                key={currentScenarioIndex}
+            />
+        </div>
+    );
+};
+
+const ScreenWrapper: React.FC = () => {
+    const navigate = useNavigate();
+    const [userStats, setUserStats] = useState<UserStats>(userService.getUser());
+
+    useEffect(() => {
+        const loadUserStats = async () => {
+            try {
+                const stats = await userService.fetchUserStats();
+                setUserStats(stats);
+            } catch (error) {
+                console.error('Failed to fetch user stats:', error);
             }
-            case AppState.RESULTS:
-                return <ResultsScreen results={results} onRestart={restart} onShowDashboard={goToDashboard} />;
-            case AppState.DASHBOARD:
-                return <DashboardScreen stats={userStats} onBack={goToHome} />;
-            case AppState.THREAT_INTEL:
-                return <ThreatIntelScreen onBack={goToHome} />;
-            case AppState.HOME:
-            default:
-                return <HomeScreen onStart={startSimulation} onShowDashboard={goToDashboard} onShowThreatIntel={goToThreatIntel} />;
-        }
+        };
+        loadUserStats();
+    }, []);
+
+    const handleStartSimulation = (settings: SimulationSettings) => {
+            navigate('/simulation', { state: { settings } });
     };
 
     return (
-        <div className="min-h-screen bg-brand-primary font-sans flex flex-col items-center justify-center p-4 transition-colors duration-300">
-             <ThemeToggle theme={theme} onToggle={toggleTheme} />
-             {renderContent()}
-        </div>
+        <Routes>
+            <Route path="/login" element={<LoginScreen />} />
+            <Route path="/" element={
+                <PrivateRoute>
+                    <HomeScreen 
+                        onStart={handleStartSimulation}
+                        onShowDashboard={() => navigate('/dashboard')}
+                        onShowThreatIntel={() => navigate('/threat-intel')}
+                    />
+                </PrivateRoute>
+            } />
+            <Route path="/dashboard" element={
+                <PrivateRoute>
+                    <DashboardScreen 
+                        stats={userStats}
+                        onBack={() => navigate('/')}
+                    />
+                </PrivateRoute>
+            } />
+            <Route path="/simulation" element={
+                <PrivateRoute>
+                    <SimulationRoute />
+                </PrivateRoute>
+            } />
+            <Route path="/results" element={
+                <PrivateRoute>
+                    <ResultsRoute />
+                </PrivateRoute>
+            } />
+            <Route path="/threat-intel" element={
+                <PrivateRoute>
+                    <ThreatIntelScreen 
+                        onBack={() => navigate('/')}
+                    />
+                </PrivateRoute>
+            } />
+            <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+    );
+};
+
+const ResultsRoute: React.FC = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const results: ScenarioResult[] = location.state?.results || [];
+    useEffect(() => {
+        // After landing on results, refresh the cached user stats so Dashboard picks up updates
+        (async () => {
+            try {
+                const updated = await userService.fetchUserStats();
+                localStorage.setItem('cyberAwareUser', JSON.stringify(updated));
+            } catch (e) {
+                // ignore
+            }
+        })();
+    }, []);
+
+    return (
+        <ResultsScreen
+            results={results}
+            onRestart={() => navigate('/')}
+            onShowDashboard={() => navigate('/dashboard')}
+        />
+    );
+};
+
+const App: React.FC = () => {
+    return (
+        <MainLayout>
+            <ScreenWrapper />
+        </MainLayout>
     );
 };
 

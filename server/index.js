@@ -4,6 +4,9 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import multiplayerRoutes from './routes/multiplayer.js';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 
 dotenv.config();
 
@@ -11,12 +14,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 import Scenario from './models/Scenario.js';
+import User from './models/User.js';
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/cyberaware';
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
 mongoose.connect(MONGO_URI, {
   // options are managed by mongoose defaults
@@ -26,12 +31,85 @@ mongoose.connect(MONGO_URI, {
   console.error('MongoDB connection error:', err.message);
 });
 
+import { authenticateUser } from './middleware/auth.js';
+
+// Auth routes
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    
+    const existingUser = await User.findOne({ username });
+    if (existingUser) {
+      return res.status(400).json({ message: 'Username already exists' });
+    }
+
+    const user = new User({
+      username,
+      password,
+    });
+
+    await user.save();
+    
+    const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '24h' });
+    
+    res.status(201).json({
+      message: 'User registered successfully',
+      token,
+      user: {
+        id: user._id,
+        username: user.username,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Error registering user', error: error.message });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    console.log('Login attempt for username:', username);
+    
+    const user = await User.findOne({ username });
+    if (!user) {
+      console.log('User not found:', username);
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
+    console.log('User found, comparing passwords');
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      console.log('Password mismatch for user:', username);
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
+    const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '24h' });
+
+    res.json({
+      message: 'Login successful',
+      token,
+      user: {
+        id: user._id,
+        username: user.username,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Error logging in', error: error.message });
+  }
+});
+
+app.get('/api/auth/profile', authenticateUser, async (req, res) => {
+  res.json(req.user);
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
 // GET /api/scenarios?type=EMAIL&count=2
-app.get('/api/scenarios', async (req, res) => {
+app.get('/api/scenarios', authenticateUser, async (req, res) => {
   try {
     const { type, count } = req.query;
     const query = {};
@@ -48,8 +126,19 @@ app.get('/api/scenarios', async (req, res) => {
   }
 });
 
+// Import routes
+import trainingRoutes from './routes/training.js';
+import userRoutes from './routes/user.js';
+
+// Use routes
+app.use('/api/training', trainingRoutes);
+app.use('/api/user', userRoutes);
+
 // Serve static files for quick manual testing if needed
 app.use('/static', express.static(path.join(__dirname, 'data')));
+
+// Multiplayer routes
+app.use('/api/multiplayer', multiplayerRoutes);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, '127.0.0.1', () => {

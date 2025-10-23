@@ -1,6 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SimulationScenario, ScenarioResult, SimulationType } from '../../types';
+import { trainingPersistenceService } from '../../services/trainingPersistenceService';
 import EmailSimulation from '../simulations/EmailSimulation';
 import SmsSimulation from '../simulations/SmsSimulation';
 import QrSimulation from '../simulations/QrSimulation';
@@ -27,32 +28,106 @@ const SimulationScreen: React.FC<SimulationScreenProps> = ({ scenario, onComplet
     const [selectedFlagIds, setSelectedFlagIds] = useState<string[]>([]);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [result, setResult] = useState<ScenarioResult | null>(null);
+    const [startTime] = useState<Date>(new Date());
 
-    const handleToggleFlag = (id: string) => {
+    // Load saved progress on mount
+    useEffect(() => {
+        const loadProgress = async () => {
+            const activeSession = await trainingPersistenceService.getActiveSession();
+            if (activeSession && 
+                activeSession.scenarioId === scenario.id && 
+                activeSession.scenarioType === scenario.type) {
+                setSelectedFlagIds(activeSession.progress.answers || []);
+                if (activeSession.progress.score !== undefined) {
+                    setIsSubmitted(true);
+                    setResult({
+                        scenario,
+                        selectedFlagIds: activeSession.progress.answers,
+                        isCorrect: activeSession.progress.score > 0,
+                        score: activeSession.progress.score,
+                        maxPossibleScore: (scenario.redFlags || []).length * 100
+                    });
+                }
+            }
+        };
+        loadProgress();
+    }, [scenario]);
+
+    const handleToggleFlag = async (id: string) => {
         if (isSubmitted) return;
-        setSelectedFlagIds(prev =>
-            prev.includes(id) ? prev.filter(flagId => flagId !== id) : [...prev, id]
+        const newSelectedFlags = selectedFlagIds.includes(id) 
+            ? selectedFlagIds.filter(flagId => flagId !== id) 
+            : [...selectedFlagIds, id];
+        
+        setSelectedFlagIds(newSelectedFlags);
+
+        // Save progress
+        await trainingPersistenceService.saveProgress(
+            scenario.type,
+            scenario.scenarioId,
+            {
+                currentStep: currentQuestion,
+                answers: newSelectedFlags,
+                score: 0,
+                startedAt: startTime
+            }
         );
     };
 
-    const handleSubmit = (isSafeSubmission: boolean) => {
+    const handleSubmit = async (isSafeSubmission: boolean) => {
         const { isPhishing } = scenario;
+        const timeSpent = Date.now() - startTime.getTime();
 
-        // FIX: Simplified correctness logic. If it's phishing, reporting it is correct. If not, marking it safe is correct.
+        // Calculate base correctness
         const isCorrect = isPhishing ? !isSafeSubmission : isSafeSubmission;
+        
+        // Calculate score based on red flags
+        const allFlags = scenario.redFlags || [];
+        const selectedFlags = allFlags.filter(flag => selectedFlagIds.includes(flag.id));
+        const missedFlags = allFlags.filter(flag => !selectedFlagIds.includes(flag.id));
+        
+        // Scoring:
+        // - Each correctly identified flag: +100 points
+        // - Each missed flag: -50 points
+        // - Bonus for finding 3+ flags: +50 points
+        const totalScore = (selectedFlags.length * 100) - (missedFlags.length * 50) + (selectedFlags.length >= 3 ? 50 : 0);
         
         const scenarioResult: ScenarioResult = {
             scenario,
             selectedFlagIds,
             isCorrect,
+            score: totalScore,
+            maxPossibleScore: allFlags.length * 100 // Maximum possible score if all flags are found
         };
+        
+        // Save final progress and update stats
+        await Promise.all([
+            trainingPersistenceService.saveProgress(
+                scenario.type,
+                scenario.scenarioId,
+                {
+                    currentStep: currentQuestion,
+                    answers: selectedFlagIds,
+                    score: totalScore,
+                    startedAt: startTime
+                }
+            ),
+            trainingPersistenceService.updateStats(
+                scenario.type,
+                totalScore,
+                isCorrect,
+                timeSpent
+            )
+        ]);
         
         setResult(scenarioResult);
         setIsSubmitted(true);
     };
 
-    const handleNext = () => {
+    const handleNext = async () => {
         if (result) {
+            // Clear the active session when moving to next scenario
+            await trainingPersistenceService.clearActiveSession();
             onComplete(result);
         }
     };

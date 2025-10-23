@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CyberAware - Phishing Simulation</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
             --color-primary: 243 244 246; /* gray-100 */
@@ -133,42 +132,6 @@
                 }
             } catch (_) {}
         })();
-    </script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        'brand-primary': 'rgb(var(--color-primary))',
-                        'brand-secondary': 'rgb(var(--color-secondary))',
-                        'brand-accent': 'rgb(var(--color-accent))',
-                        'brand-light': 'rgb(var(--color-text-base))',
-                        'brand-subtle': 'rgb(var(--color-text-subtle))',
-                        'brand-accent-contrast': 'rgb(var(--color-accent-contrast))',
-                    },
-                    fontFamily: {
-                        'sans': ['Space Mono', 'monospace'],
-                        'mono': ['Space Mono', 'monospace'],
-                        'display': ['Oxanium', 'sans-serif'],
-                    },
-                    keyframes: {
-                        'fade-in': {
-                            '0%': { opacity: '0' },
-                            '100%': { opacity: '1' },
-                        },
-                        'fade-in-down': {
-                            '0%': { opacity: '0', transform: 'translateY(-20px)' },
-                            '100%': { opacity: '1', transform: 'translateY(0)' },
-                        },
-                    },
-                    animation: {
-                        'fade-in': 'fade-in 0.5s ease-out forwards',
-                        'fade-in-down': 'fade-in-down 0.5s ease-out forwards',
-                    },
-                },
-            },
-        };
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

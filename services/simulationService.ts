@@ -1,5 +1,6 @@
 import { SimulationScenario, SimulationType } from '../types';
 import { staticScenarios } from './staticScenarios';
+import { getAuthHeaders } from './authService';
 
 const BACKEND_URL = (globalThis as any)?.__CYBERAWARE_BACKEND_URL || 'http://localhost:4000';
 
@@ -20,7 +21,8 @@ export const getScenarios = async (
     // Try to fetch from backend API first
     try {
         const url = `${BACKEND_URL}/api/scenarios?type=${encodeURIComponent(type)}&count=${encodeURIComponent(String(count))}`;
-        const res = await fetch(url, { cache: 'no-store' });
+    const headers = getAuthHeaders();
+    const res = await fetch(url, { cache: 'no-store', headers });
         if (res.ok) {
             const json = await res.json();
             if (Array.isArray(json.scenarios) && json.scenarios.length > 0) {

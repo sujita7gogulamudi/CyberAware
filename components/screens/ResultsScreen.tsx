@@ -1,10 +1,11 @@
 
 
 import React from 'react';
-import { ScenarioResult } from '../../types';
+import { ScenarioResult, RedFlag } from '../../types';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
 import { Icon } from '../ui/Icon';
+import SuspiciousSectionFeedback from '../ui/SuspiciousSectionFeedback';
 
 interface ResultsScreenProps {
     results: ScenarioResult[];
@@ -38,7 +39,7 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ results, onRestart, onSho
             
              <div className="mb-8">
                 <h2 className="text-xl font-bold text-brand-accent mb-4 font-display">Case Summary</h2>
-                <div className="flex flex-wrap justify-center gap-4">
+                <div className="flex flex-wrap justify-center gap-4 mb-8">
                     {results.map((result, index) => (
                         <div 
                             key={index}
@@ -50,6 +51,26 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ results, onRestart, onSho
                         </div>
                     ))}
                 </div>
+
+                {results.map((result, index) => {
+                    const allFlags = result.scenario.redFlags || [];
+                    const selectedFlags = allFlags.filter(flag => result.selectedFlagIds.includes(flag.id));
+                    const missedFlags = allFlags.filter(flag => !result.selectedFlagIds.includes(flag.id));
+                    const totalScore = (selectedFlags.length * 100) - (missedFlags.length * 50) + (selectedFlags.length >= 3 ? 50 : 0);
+                    const maxScore = allFlags.length * 100;
+
+                    return (
+                        <div key={index} className="mb-8">
+                            <h3 className="text-xl font-bold mb-4">Case #{index + 1} Details</h3>
+                            <SuspiciousSectionFeedback
+                                selectedFlags={selectedFlags}
+                                missedFlags={missedFlags}
+                                totalScore={totalScore}
+                                maxScore={maxScore}
+                            />
+                        </div>
+                    );
+                })}
             </div>
 
             <div className="flex flex-col sm:flex-row justify-center gap-4">

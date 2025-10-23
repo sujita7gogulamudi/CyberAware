@@ -1,0 +1,130 @@
+{
+  "scenarios": [
+    {
+      "type": "BITB",
+      "title": "Browser-in-the-Browser Attack - Basic",
+      "difficulty": "EASY",
+      "isPhishing": true,
+      "content": {
+        "isFakePopup": true,
+        "parentPageUrl": "https://legitimate-site.com",
+        "parentPageContent": "<div class='fake-page'>Welcome to Legitimate Site</div>",
+        "promptText": "Sign in with Google",
+        "fakeWindowTitle": "Sign in - Google Accounts",
+        "fakeWindowUrl": "accounts.google.com",
+        "loginProvider": "Google",
+        "username": "user@example.com",
+        "canBeDraggedOutOfFrame": false
+      },
+      "redFlags": [
+        {
+          "id": "window-behavior",
+          "description": "The window cannot be moved outside the browser"
+        },
+        {
+          "id": "url-inspection",
+          "description": "The URL bar is not interactive"
+        }
+      ],
+      "analysis": {
+        "explanation": "This is a fake popup window created using HTML/CSS to mimic a real browser window."
+      }
+    },
+    {
+      "type": "BITB",
+      "title": "Browser-in-the-Browser Attack - Advanced",
+      "difficulty": "ADVANCED",
+      "isPhishing": true,
+      "content": {
+        "isFakePopup": true,
+        "parentPageUrl": "https://legitimate-site.com",
+        "parentPageContent": "<div class='fake-page'>Welcome to Legitimate Site</div>",
+        "promptText": "Sign in with Microsoft",
+        "fakeWindowTitle": "Sign in to your account",
+        "fakeWindowUrl": "login.microsoftonline.com",
+        "loginProvider": "Microsoft",
+        "username": "user@company.com",
+        "canBeDraggedOutOfFrame": true,
+        "expertClue": {
+          "type": "focus-escape",
+          "description": "The popup window loses focus in an unusual way when clicked"
+        }
+      },
+      "redFlags": [
+        {
+          "id": "window-focus",
+          "description": "Window focus behavior is inconsistent"
+        },
+        {
+          "id": "keyboard-navigation",
+          "description": "Keyboard shortcuts don't work as expected"
+        }
+      ],
+      "analysis": {
+        "explanation": "While this attack is more sophisticated, allowing window movement, it still shows signs of being fake through focus handling and keyboard interaction."
+      }
+    },
+    {
+      "type": "EMAIL",
+      "title": "Sophisticated Spear Phishing",
+      "difficulty": "ADVANCED",
+      "isPhishing": true,
+      "content": {
+        "subject": "Updated Project Timeline - Action Required",
+        "sender": "ceo@company-corp.com",
+        "time": "10:30 AM",
+        "body": "<p>Dear Team,</p><p>Following our recent board meeting, I need you to review the updated project timeline. Please log in to our secure document portal to access the files.</p><p><a href='#'>Access Document Portal</a></p><p>Best regards,<br>CEO Name</p>"
+      },
+      "redFlags": [
+        {
+          "id": "domain-spoofing",
+          "description": "The sender's domain is slightly different from the real company domain"
+        },
+        {
+          "id": "urgency",
+          "description": "Creates a sense of urgency with 'Action Required'"
+        },
+        {
+          "id": "unusual-request",
+          "description": "CEO doesn't typically send such requests directly"
+        }
+      ],
+      "analysis": {
+        "check_sender": "The sender's domain 'company-corp.com' is a lookalike domain. Real domain is 'companycorp.com'",
+        "scan_link": "The link redirects through multiple suspicious domains",
+        "inspect_headers": "The email headers reveal the message originated from an unexpected server",
+        "explanation": "This is a sophisticated spear phishing attempt targeting employees by impersonating the CEO."
+      }
+    },
+    {
+      "type": "SOCIAL",
+      "title": "Social Media Impersonation",
+      "difficulty": "MEDIUM",
+      "isPhishing": true,
+      "content": {
+        "platform": "LinkedIn",
+        "username": "HR_Department",
+        "timestamp": "2 hours ago",
+        "postBody": "We're excited to announce new job openings! Click here to apply: [LINK]"
+      },
+      "redFlags": [
+        {
+          "id": "unofficial-account",
+          "description": "Account is not verified and uses underscore in name"
+        },
+        {
+          "id": "suspicious-link",
+          "description": "Link redirects to a non-company domain"
+        },
+        {
+          "id": "poor-formatting",
+          "description": "Post lacks official branding and proper formatting"
+        }
+      ],
+      "analysis": {
+        "scan_link": "Link redirects to a phishing site mimicking the company's career portal",
+        "explanation": "This is a fake account impersonating the company's HR department to collect personal information."
+      }
+    }
+  ]
+}

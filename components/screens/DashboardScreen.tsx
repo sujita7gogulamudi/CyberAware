@@ -1,7 +1,8 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { UserStats, SimulationType } from '../../types';
 import Card from '../ui/Card';
+import { trainingPersistenceService } from '../../services/trainingPersistenceService';
 import Button from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import AnalyticsCharts from '../ui/AnalyticsCharts';
@@ -32,25 +33,48 @@ const typeLabels: Record<string, string> = {
 };
 
 
-const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats, onBack }) => {
+const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, onBack }) => {
+    const [stats, setStats] = useState<UserStats | null>(null);
     const [selectedFilter, setSelectedFilter] = useState<SimulationType | 'ALL'>('ALL');
+    const [loading, setLoading] = useState(true);
 
-    if (!stats.history || stats.history.length === 0) {
-        return (
-            <div className="w-full max-w-2xl mx-auto text-center animate-fade-in-down">
-                <Card>
-                    <Icon name="chart-bar" className="w-16 h-16 text-brand-accent mx-auto mb-4" />
-                    <h1 className="text-3xl font-bold text-brand-light mb-2 font-display">Analytics Unavailable</h1>
-                    <p className="text-lg text-brand-subtle mb-6">Complete some challenges to see your performance analytics.</p>
-                    <Button onClick={onBack} variant="secondary">Back to Home</Button>
-                </Card>
-            </div>
-        );
-    }
-    
+    useEffect(() => {
+        const loadStats = async () => {
+            try {
+                setLoading(true);
+                // Try to get stats from server first
+                const dashboardStats = await trainingPersistenceService.getDashboardStats();
+                setStats(dashboardStats);
+            } catch (error) {
+                console.error('Failed to load dashboard stats:', error);
+                // Fall back to initial stats if server fetch fails
+                setStats(initialStats);
+            } finally {
+                setLoading(false);
+            }
+        };
+        loadStats();
+
+        // Set up periodic refresh
+        const refreshInterval = setInterval(loadStats, 30000); // Refresh every 30 seconds
+        
+        return () => clearInterval(refreshInterval);
+    }, [initialStats]);
+
+    // Use a safe fallback so hooks and derived values can be computed unconditionally
+    const safeStats: UserStats = stats ?? initialStats ?? {
+        score: 0,
+        totalScenarios: 0,
+        correctScenarios: 0,
+        streaks: { current: 0, max: 0 },
+        performanceByType: {},
+        history: []
+    };
+
+    // Derived filter options (computed unconditionally to preserve hook order)
     const filterOptions = [
         { value: 'ALL', label: 'All Simulations' },
-        ...Object.keys(stats.performanceByType)
+        ...Object.keys(safeStats.performanceByType)
             .sort()
             .map(type => ({
                 value: type as SimulationType,
@@ -60,11 +84,11 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats, onBack }) => {
 
     const { accuracy, total, riskLabel, riskColor, riskGlow } = useMemo(() => {
         let correct, totalScenarios;
-        if (selectedFilter === 'ALL' || !stats.performanceByType[selectedFilter]) {
-            correct = stats.correctScenarios;
-            totalScenarios = stats.totalScenarios;
+        if (selectedFilter === 'ALL' || !safeStats.performanceByType[selectedFilter]) {
+            correct = safeStats.correctScenarios;
+            totalScenarios = safeStats.totalScenarios;
         } else {
-            const performance = stats.performanceByType[selectedFilter]!;
+            const performance = safeStats.performanceByType[selectedFilter] as { correct: number; total: number };
             correct = performance.correct;
             totalScenarios = performance.total;
         }
@@ -90,21 +114,49 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats, onBack }) => {
         
         return { accuracy, total: totalScenarios, riskLabel, riskColor, riskGlow };
 
-    }, [selectedFilter, stats]);
+    }, [selectedFilter, safeStats]);
+
+    if (loading) {
+        return (
+            <div className="w-full max-w-2xl mx-auto text-center">
+                <Card>
+                    <div className="animate-pulse">
+                        <div className="h-16 w-16 bg-brand-accent/20 rounded-full mx-auto mb-4"></div>
+                        <div className="h-8 w-48 bg-brand-accent/20 rounded mx-auto mb-2"></div>
+                        <div className="h-4 w-64 bg-brand-accent/10 rounded mx-auto mb-6"></div>
+                    </div>
+                </Card>
+            </div>
+        );
+    }
+    
+    if (!safeStats.history || safeStats.history.length === 0) {
+        return (
+            <div className="w-full max-w-2xl mx-auto text-center animate-fade-in-down">
+                <Card>
+                    <Icon name="chart-bar" className="w-16 h-16 text-brand-accent mx-auto mb-4" />
+                    <h1 className="text-3xl font-bold text-brand-light mb-2 font-display">Analytics Unavailable</h1>
+                    <p className="text-lg text-brand-subtle mb-6">Complete some challenges to see your performance analytics.</p>
+                    <Button onClick={onBack} variant="secondary">Back to Home</Button>
+                </Card>
+            </div>
+        );
+    }
 
     const lastAttemptTimestamp = stats.history.length > 0 ? stats.history[stats.history.length - 1].timestamp : null;
     const lastUpdated = lastAttemptTimestamp ? new Date(lastAttemptTimestamp).toLocaleString() : 'N/A';
 
     return (
-        <div className="w-full max-w-6xl mx-auto animate-fade-in-down p-4">
-            <header className="text-center mb-6">
-                <div className="flex justify-center items-center gap-4 mb-2">
-                     <Icon name="dashboard" className="w-12 h-12 text-brand-accent" />
-                     <h1 className="text-5xl font-bold text-brand-light tracking-tight font-display text-glow">Performance Dashboard</h1>
-                </div>
-                <p className="text-lg text-brand-subtle font-mono">Your progress and threat vulnerability analysis.</p>
-                <p className="text-sm text-brand-subtle/70 font-mono mt-1">Last Updated: {lastUpdated}</p>
-            </header>
+        <div className="w-full min-h-screen bg-brand-primary">
+            <div className="w-full max-w-7xl mx-auto p-6 pb-12">
+                <header className="text-center mb-8">
+                    <div className="flex justify-center items-center gap-4 mb-4">
+                        <Icon name="dashboard" className="w-12 h-12 text-brand-accent" />
+                        <h1 className="text-5xl font-bold text-brand-light tracking-tight font-display text-glow">Performance Dashboard</h1>
+                    </div>
+                    <p className="text-lg text-brand-subtle font-mono">Your progress and threat vulnerability analysis.</p>
+                    <p className="text-sm text-brand-subtle/70 font-mono mt-1">Last Updated: {lastUpdated}</p>
+                </header>
 
             <div className="mb-8 flex flex-col sm:flex-row justify-center items-center gap-4">
                 <label htmlFor="analyticsFilter" className="text-brand-subtle font-mono">Filter by:</label>
@@ -134,6 +186,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats, onBack }) => {
                 <Button onClick={onBack} variant="secondary">Back to Home</Button>
             </div>
         </div>
+    </div>
     );
 };
 

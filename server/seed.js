@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import Scenario from './models/Scenario.js';
+import User from './models/User.js';
 import { fileURLToPath } from 'url';
 
 dotenv.config();
@@ -15,13 +16,28 @@ async function run() {
 
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
-const dataPath = path.join(__dirname, 'data', 'scenarios.json');
-console.log('Reading file at:', dataPath);
-if (!fs.existsSync(dataPath)) {
-  console.error('File not found:', dataPath);
+const baseScenariosPath = path.join(__dirname, 'data', 'scenarios.json');
+const enhancedScenariosPath = path.join(__dirname, 'data', 'enhanced-scenarios.json');
+
+console.log('Reading base scenarios from:', baseScenariosPath);
+console.log('Reading enhanced scenarios from:', enhancedScenariosPath);
+
+if (!fs.existsSync(baseScenariosPath)) {
+  console.error('Base scenarios file not found:', baseScenariosPath);
   process.exit(1);
 }
-const raw = fs.readFileSync(dataPath, 'utf8');
+
+if (!fs.existsSync(enhancedScenariosPath)) {
+  console.error('Enhanced scenarios file not found:', enhancedScenariosPath);
+  process.exit(1);
+}
+
+const baseScenarios = JSON.parse(fs.readFileSync(baseScenariosPath, 'utf8'));
+const enhancedScenarios = JSON.parse(fs.readFileSync(enhancedScenariosPath, 'utf8'));
+
+const raw = JSON.stringify({
+  scenarios: [...baseScenarios.scenarios, ...enhancedScenarios.scenarios]
+});
   const parsed = JSON.parse(raw);
   if (!Array.isArray(parsed.scenarios)) {
     console.error('Invalid scenarios.json format');
@@ -34,6 +50,33 @@ const raw = fs.readFileSync(dataPath, 'utf8');
 
   const inserted = await Scenario.insertMany(parsed.scenarios);
   console.log(`Inserted ${inserted.length} scenarios`);
+
+  // Clear existing users
+  await User.deleteMany({});
+  console.log('Cleared existing users');
+
+  // Create default test users
+  const defaultUsers = [
+    {
+      username: 'admin',
+      password: 'admin123',
+      role: 'admin'
+    },
+    {
+      username: 'user1',
+      password: 'test123',
+      role: 'user'
+    },
+    {
+      username: 'user2',
+      password: 'test123',
+      role: 'user'
+    }
+  ];
+
+  const insertedUsers = await User.create(defaultUsers);
+  console.log(`Inserted ${insertedUsers.length} default users`);
+
   await mongoose.disconnect();
   console.log('Disconnected');
 }

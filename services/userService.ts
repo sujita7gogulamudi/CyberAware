@@ -1,4 +1,5 @@
-import { UserStats, ScenarioResult, SimulationType, UserAttempt } from '../types';
+﻿import { UserStats, ScenarioResult, SimulationType, UserAttempt } from '../types';
+import { getAuthHeaders } from './authService';
 
 const USER_STORAGE_KEY = 'cyberAwareUser';
 
@@ -19,7 +20,6 @@ export const getUser = (): UserStats => {
         const storedUser = localStorage.getItem(USER_STORAGE_KEY);
         if (storedUser) {
             const parsed = JSON.parse(storedUser);
-            // Migration for users with old data structure
             if (!('score' in parsed)) {
                 parsed.score = 0;
             }
@@ -32,15 +32,54 @@ export const getUser = (): UserStats => {
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(defaultUser));
         return defaultUser;
     } catch (error) {
-        console.error("Failed to read user from localStorage", error);
+        console.error('Failed to read user from localStorage', error);
         return getDefaultStats();
     }
 };
 
-export const updateUserStats = (result: ScenarioResult): UserStats => {
-    const stats = getUser();
+export const fetchUserStats = async (): Promise<UserStats> => {
+    // Use non-hook helper to read token from localStorage in services
+    // (hooks can only be used inside React components)
+    const headers = getAuthHeaders();
+    try {
+        const response = await fetch('http://localhost:4000/api/auth/profile', {
+            headers: {
+                ...headers,
+            },
+        });
+        if (!response.ok) {
+            throw new Error('Failed to fetch user stats');
+        }
+        const data = await response.json();
+        // Map server user/profile response to the UserStats shape expected by the UI
+        const ds = data.dashboardStats || {};
+        return {
+            score: ds.totalScore || data.score || 0,
+            totalScenarios: ds.totalScenarios || (data.completedScenarios ? data.completedScenarios.length : 0) || 0,
+            correctScenarios: ds.correctScenarios || 0,
+            streaks: {
+                current: ds.currentStreak || 0,
+                max: ds.maxStreak || 0,
+            },
+            performanceByType: (ds.performanceByType && !(ds.performanceByType instanceof Map)) ? ds.performanceByType : (ds.performanceByType ? Object.fromEntries(ds.performanceByType) : {}),
+            history: (ds.history || []).map((entry: any) => ({
+                vector: entry.scenarioType,
+                score: entry.score || 0,
+                correct: !!entry.correct,
+                timestamp: entry.timestamp ? new Date(entry.timestamp).getTime() : Date.now(),
+                selectedFlags: entry.selectedFlags || [],
+                totalFlags: entry.totalFlags || 0,
+                maxPossibleScore: entry.maxPossibleScore || 100
+            }))
+        };
+    } catch (error) {
+        console.error('Failed to fetch user stats:', error);
+        return getUser();
+    }
+};
 
-    // Overall stats
+export const updateLocalStats = (result: ScenarioResult): UserStats => {
+    const stats = getUser();
     stats.totalScenarios += 1;
     if (result.isCorrect) {
         stats.correctScenarios += 1;
@@ -49,18 +88,14 @@ export const updateUserStats = (result: ScenarioResult): UserStats => {
             stats.streaks.max = stats.streaks.current;
         }
     } else {
-        stats.streaks.current = 0; // Reset streak on incorrect answer
-    }
-    
-    // Scoring logic
-    if (result.isCorrect) {
-        stats.score += 100;
-        if (stats.streaks.current > 0 && stats.streaks.current % 3 === 0) {
-            stats.score += 50; // Streak bonus for every 3 correct answers in a row
-        }
+        stats.streaks.current = 0;
     }
 
-    // Per-type stats
+    stats.score += result.score;
+    if (result.isCorrect && stats.streaks.current > 0 && stats.streaks.current % 3 === 0) {
+        stats.score += 50;
+    }
+
     const type = result.scenario.type;
     if (!stats.performanceByType[type]) {
         stats.performanceByType[type] = { correct: 0, total: 0 };
@@ -71,19 +106,55 @@ export const updateUserStats = (result: ScenarioResult): UserStats => {
         typePerf.correct += 1;
     }
 
-    // History tracking
     const attempt: UserAttempt = {
         vector: type,
         correct: result.isCorrect,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        score: result.score,
+        maxPossibleScore: result.maxPossibleScore,
+        selectedFlags: result.selectedFlagIds,
+        totalFlags: result.scenario.redFlags.length
     };
-    stats.history.push(attempt);
+    
+    stats.history = [...(stats.history || []).slice(-99), attempt];
 
     try {
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(stats));
     } catch (error) {
-        console.error("Failed to save user to localStorage", error);
+        console.error('Failed to save user to localStorage', error);
     }
     
     return stats;
+};
+
+export const updateUserStats = async (result: ScenarioResult): Promise<UserStats> => {
+    try {
+        const headers = getAuthHeaders();
+        const response = await fetch('http://localhost:4000/api/user/dashboard-stats', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...headers,
+            },
+            body: JSON.stringify({
+                scenarioType: result.scenario.type,
+                score: result.score,
+                correct: result.isCorrect,
+                selectedFlags: result.selectedFlagIds,
+                totalFlags: result.scenario.redFlags.length,
+                maxPossibleScore: result.maxPossibleScore
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update server stats');
+        }
+
+        const updatedStats = await fetchUserStats();
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedStats));
+        return updatedStats;
+    } catch (error) {
+        console.error('Failed to update server stats:', error);
+        return updateLocalStats(result);
+    }
 };
