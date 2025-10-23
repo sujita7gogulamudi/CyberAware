@@ -104,14 +104,16 @@ const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ stats, filter }) => {
     }, [stats, filter]);
 
     // Data for Bar Chart
-    const vulnerabilityData = Object.entries(stats.performanceByType).map(([type, data]) => {
-        const perfData = data as { correct: number; total: number };
-        return {
-            vector: typeLabels[type as SimulationType] || type,
-            Correct: perfData.correct,
-            Incorrect: perfData.total - perfData.correct,
-        };
-    });
+    const vulnerabilityData = Object.entries(stats.performanceByType)
+        .filter(([_, data]) => (data as { total: number }).total > 0) // Only show types with data
+        .map(([type, data]) => {
+            const perfData = data as { correct: number; total: number };
+            return {
+                vector: typeLabels[type as SimulationType] || type,
+                Correct: perfData.correct,
+                Incorrect: perfData.total - perfData.correct,
+            };
+        });
 
     // Data for Line Chart
     const accuracyHistoryData = useMemo<AccuracyDataPoint[]>(() => {

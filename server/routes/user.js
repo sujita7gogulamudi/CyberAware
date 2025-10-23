@@ -22,16 +22,24 @@ router.get('/dashboard-stats', authenticateUser, async (req, res) => {
       });
     }
 
-    // Ensure performanceByType is returned as a plain object (Maps don't serialize well to JSON)
-    let performanceByType = {};
-    if (user.dashboardStats.performanceByType) {
-      if (user.dashboardStats.performanceByType instanceof Map) {
-        performanceByType = Object.fromEntries(user.dashboardStats.performanceByType);
-      } else {
-        // It might be stored as a plain object in some documents - use it directly
-        performanceByType = user.dashboardStats.performanceByType;
+    // Convert performanceByType Map to a plain object for JSON
+    const performanceByType = {};
+    if (user.dashboardStats.performanceByType instanceof Map) {
+      for (const [type, data] of user.dashboardStats.performanceByType.entries()) {
+        performanceByType[type] = {
+          correct: data.correct || 0,
+          total: data.total || 0,
+          averageTime: data.averageTime || 0
+        };
       }
     }
+
+    // Filter out types with no activity
+    Object.keys(performanceByType).forEach(type => {
+      if (performanceByType[type].total === 0) {
+        delete performanceByType[type];
+      }
+    });
 
     res.json({ stats: {
       totalScore: user.dashboardStats.totalScore || 0,
@@ -63,16 +71,20 @@ router.post('/dashboard-stats', authenticateUser, async (req, res) => {
         history: []
       };
     }
-    // Ensure performanceByType is a Map so we can use .get/.set
+    // Ensure dashboardStats exists
+    if (!user.dashboardStats) {
+      user.dashboardStats = {
+        totalScore: 0,
+        correctScenarios: 0,
+        totalScenarios: 0,
+        performanceByType: new Map(),
+        history: []
+      };
+    }
+
+    // Ensure performanceByType is initialized
     if (!user.dashboardStats.performanceByType) {
       user.dashboardStats.performanceByType = new Map();
-    } else if (!(user.dashboardStats.performanceByType instanceof Map)) {
-      // Convert plain object to Map for manipulation
-      try {
-        user.dashboardStats.performanceByType = new Map(Object.entries(user.dashboardStats.performanceByType));
-      } catch (e) {
-        user.dashboardStats.performanceByType = new Map();
-      }
     }
 
     // Ensure numeric defaults
@@ -87,19 +99,24 @@ router.post('/dashboard-stats', authenticateUser, async (req, res) => {
       user.dashboardStats.correctScenarios = (user.dashboardStats.correctScenarios || 0) + 1;
     }
 
-    // Update type-specific stats
-    const perfMap = user.dashboardStats.performanceByType;
-    const existing = perfMap.get(scenarioType) || { correct: 0, total: 0, averageTime: 0 };
-    const updated = { ...existing };
-    updated.total = (existing.total || 0) + 1;
-    updated.correct = (existing.correct || 0) + (safeCorrect ? 1 : 0);
-    // Update average time
-    const oldTotal = (existing.total || 0);
-    updated.averageTime = oldTotal === 0
-      ? safeTime
-      : ((existing.averageTime || 0) * oldTotal + safeTime) / updated.total;
+    // Get existing performance data for this type
+    const perfType = user.dashboardStats.performanceByType.get(scenarioType) || {
+      correct: 0,
+      total: 0,
+      averageTime: 0
+    };
 
-    perfMap.set(scenarioType, updated);
+    // Update type-specific stats
+    perfType.total += 1;
+    perfType.correct += safeCorrect ? 1 : 0;
+    
+    // Update average time
+    perfType.averageTime = perfType.total === 1 
+      ? safeTime 
+      : ((perfType.averageTime || 0) * (perfType.total - 1) + safeTime) / perfType.total;
+
+    // Store updated performance data
+    user.dashboardStats.performanceByType.set(scenarioType, perfType);
 
     // Add to history
     user.dashboardStats.history = user.dashboardStats.history || [];

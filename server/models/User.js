@@ -56,16 +56,34 @@ const userSchema = new mongoose.Schema({
     performanceByType: {
       type: Map,
       of: {
-        correct: Number,
-        total: Number,
-        averageTime: Number
-      }
+        correct: { type: Number, default: 0 },
+        total: { type: Number, default: 0 },
+        averageTime: { type: Number, default: 0 }
+      },
+      default: () => new Map()
     },
     history: [{
-      scenarioType: String,
+      scenarioType: { 
+        type: String,
+        required: true,
+        enum: [
+          'EMAIL',
+          'SMS',
+          'QR',
+          'SOCIAL',
+          'CHAT_SCAM',
+          'MITM',
+          'INCIDENT_RESPONSE',
+          'RANSOMWARE',
+          'BITB'
+        ]
+      },
       score: Number,
       correct: Boolean,
-      timestamp: Date
+      timestamp: Date,
+      selectedFlags: [String],
+      totalFlags: Number,
+      maxPossibleScore: Number
     }]
   }
 }, {
@@ -78,22 +96,32 @@ userSchema.pre('save', async function(next) {
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
-    console.log('Password hashed successfully');
+    console.log('Password hashed successfully for user:', this.username);
     next();
   } catch (error) {
-    console.error('Error hashing password:', error);
+    console.error('Error hashing password for user:', this.username, error);
     next(error);
   }
 });
 
+// Static method to hash password
+userSchema.statics.hashPassword = async function(password) {
+  const salt = await bcrypt.genSalt(10);
+  return bcrypt.hash(password, salt);
+};
+
 // Method to compare password
 userSchema.methods.comparePassword = async function(candidatePassword) {
   try {
+    if (!this.password) {
+      console.error('No password hash found for user:', this.username);
+      return false;
+    }
     const isMatch = await bcrypt.compare(candidatePassword, this.password);
-    console.log('Password comparison result:', isMatch);
+    console.log('Password comparison result for user:', this.username, isMatch);
     return isMatch;
   } catch (error) {
-    console.error('Error comparing passwords:', error);
+    console.error('Error comparing passwords for user:', this.username, error);
     return false;
   }
 };

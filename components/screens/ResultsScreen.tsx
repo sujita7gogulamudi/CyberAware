@@ -56,8 +56,15 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ results, onRestart, onSho
                     const allFlags = result.scenario.redFlags || [];
                     const selectedFlags = allFlags.filter(flag => result.selectedFlagIds.includes(flag.id));
                     const missedFlags = allFlags.filter(flag => !result.selectedFlagIds.includes(flag.id));
-                    const totalScore = (selectedFlags.length * 100) - (missedFlags.length * 50) + (selectedFlags.length >= 3 ? 50 : 0);
-                    const maxScore = allFlags.length * 100;
+                    
+                    // Calculate points - all positive rewards
+                    const foundPoints = selectedFlags.length * 150; // Points for found flags
+                    const participationPoints = missedFlags.length * 25; // Small points for attempting
+                    const accuracyBonus = selectedFlags.length >= 3 ? 100 : 0; // Bonus for finding multiple flags
+                    const completionBonus = 50; // Base points for completing the scenario
+                    
+                    const totalScore = foundPoints + participationPoints + accuracyBonus + completionBonus;
+                    const maxScore = (allFlags.length * 150) + 100 + 50; // Max possible score including all bonuses
 
                     return (
                         <div key={index} className="mb-8">

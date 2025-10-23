@@ -40,12 +40,17 @@ const SimulationScreen: React.FC<SimulationScreenProps> = ({ scenario, onComplet
                 setSelectedFlagIds(activeSession.progress.answers || []);
                 if (activeSession.progress.score !== undefined) {
                     setIsSubmitted(true);
+                    const allFlags = scenario.redFlags || [];
+                    const selectedFlags = allFlags.filter(flag => activeSession.progress.answers.includes(flag.id));
+                    const missedFlags = allFlags.filter(flag => !activeSession.progress.answers.includes(flag.id));
+                    const totalScore = (selectedFlags.length * 150) + (missedFlags.length * 25) + (selectedFlags.length >= 3 ? 50 : 0);
+                    
                     setResult({
                         scenario,
                         selectedFlagIds: activeSession.progress.answers,
                         isCorrect: activeSession.progress.score > 0,
-                        score: activeSession.progress.score,
-                        maxPossibleScore: (scenario.redFlags || []).length * 100
+                        score: totalScore,
+                        maxPossibleScore: allFlags.length * 150
                     });
                 }
             }
@@ -87,17 +92,17 @@ const SimulationScreen: React.FC<SimulationScreenProps> = ({ scenario, onComplet
         const missedFlags = allFlags.filter(flag => !selectedFlagIds.includes(flag.id));
         
         // Scoring:
-        // - Each correctly identified flag: +100 points
-        // - Each missed flag: -50 points
+        // - Each correctly identified flag: +150 points
+        // - Each missed flag: +25 points (participation points)
         // - Bonus for finding 3+ flags: +50 points
-        const totalScore = (selectedFlags.length * 100) - (missedFlags.length * 50) + (selectedFlags.length >= 3 ? 50 : 0);
+        const totalScore = (selectedFlags.length * 150) + (missedFlags.length * 25) + (selectedFlags.length >= 3 ? 50 : 0);
         
         const scenarioResult: ScenarioResult = {
             scenario,
             selectedFlagIds,
             isCorrect,
             score: totalScore,
-            maxPossibleScore: allFlags.length * 100 // Maximum possible score if all flags are found
+            maxPossibleScore: allFlags.length * 150 // Maximum possible score if all flags are found
         };
         
         // Save final progress and update stats

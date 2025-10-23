@@ -71,26 +71,42 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
         history: []
     };
 
-    // Derived filter options (computed unconditionally to preserve hook order)
+    // Derived filter options - only show attack types that have been played
     const filterOptions = [
         { value: 'ALL', label: 'All Simulations' },
-        ...Object.keys(safeStats.performanceByType)
+        ...Object.entries(safeStats.performanceByType)
+            .filter(([_, data]) => data.total > 0) // Only include types that have been played
             .sort()
-            .map(type => ({
+            .map(([type, _]) => ({
                 value: type as SimulationType,
                 label: typeLabels[type as SimulationType] || type,
             }))
     ];
 
-    const { accuracy, total, riskLabel, riskColor, riskGlow } = useMemo(() => {
-        let correct, totalScenarios;
-        if (selectedFilter === 'ALL' || !safeStats.performanceByType[selectedFilter]) {
+    const { accuracy, total, totalScore, riskLabel, riskColor, riskGlow } = useMemo(() => {
+        let correct, totalScenarios, scoreToShow;
+        
+        if (selectedFilter === 'ALL') {
+            // For ALL, use total stats
             correct = safeStats.correctScenarios;
             totalScenarios = safeStats.totalScenarios;
+            // Calculate total score from history for accuracy
+            scoreToShow = safeStats.history.reduce((sum, attempt) => sum + attempt.score, 0);
         } else {
-            const performance = safeStats.performanceByType[selectedFilter] as { correct: number; total: number };
-            correct = performance.correct;
-            totalScenarios = performance.total;
+            // For specific filter, use performance data and filter history
+            const performance = safeStats.performanceByType[selectedFilter];
+            if (performance) {
+                correct = performance.correct;
+                totalScenarios = performance.total;
+                // Calculate score for this specific type from history
+                scoreToShow = safeStats.history
+                    .filter(attempt => attempt.vector === selectedFilter)
+                    .reduce((sum, attempt) => sum + attempt.score, 0);
+            } else {
+                correct = 0;
+                totalScenarios = 0;
+                scoreToShow = 0;
+            }
         }
 
         const accuracy = totalScenarios > 0 ? Math.round((correct / totalScenarios) * 100) : 0;
@@ -112,7 +128,14 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
             riskGlow = "[text-shadow:0_0_12px_theme(colors.yellow.400)]";
         }
         
-        return { accuracy, total: totalScenarios, riskLabel, riskColor, riskGlow };
+        return { 
+            accuracy, 
+            total: totalScenarios, 
+            totalScore: scoreToShow,
+            riskLabel, 
+            riskColor, 
+            riskGlow 
+        };
 
     }, [selectedFilter, safeStats]);
 
@@ -174,7 +197,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-                 <StatCard icon="trophy" title="Total Score" value={stats.score.toLocaleString()} />
+                 <StatCard icon="trophy" title="Total Score" value={totalScore.toLocaleString()} />
                  <StatCard icon="target" title={selectedFilter === 'ALL' ? "Overall Accuracy" : `${typeLabels[selectedFilter]} Accuracy`} value={`${accuracy}%`} />
                  <StatCard icon="shield" title="Challenges Completed" value={total} />
                  <StatCard icon="alert" title="Predicted Risk Level" value={riskLabel} colorClass={riskColor} glowClass={riskGlow} />

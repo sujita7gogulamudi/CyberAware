@@ -42,7 +42,7 @@ export const trainingPersistenceService = {
       const token = localStorage.getItem('token');
       if (!token) throw new Error('No authentication token found');
 
-      await fetch(`${BACKEND_URL}/api/training/progress`, {
+      const response = await fetch(`${BACKEND_URL}/api/training/progress`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -54,6 +54,12 @@ export const trainingPersistenceService = {
           progress
         })
       });
+      
+      // Check for token refresh
+      const newToken = response.headers.get('X-New-Token');
+      if (newToken) {
+        localStorage.setItem('token', newToken);
+      }
     } catch (error) {
       console.error('Failed to save training progress:', error);
       // Also save to localStorage as backup
@@ -137,7 +143,14 @@ export const trainingPersistenceService = {
         }
       });
 
+      // Check for token refresh
+      const newToken = response.headers.get('X-New-Token');
+      if (newToken) {
+        localStorage.setItem('token', newToken);
+      }
+
       if (!response.ok) {
+        console.error('Dashboard stats error:', response.status, await response.text());
         throw new Error('Failed to fetch dashboard stats');
       }
 

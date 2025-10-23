@@ -77,12 +77,14 @@ const SuspiciousSectionFeedback: React.FC<SuspiciousSectionFeedbackProps> = ({
         <div className="space-y-3">
           <div className="flex justify-between text-sm">
             <span>Found Indicators</span>
-            <span>{selectedFlags.length * 100} points</span>
+            <span>{selectedFlags.length * 150} points</span>
           </div>
-          <div className="flex justify-between text-sm">
-            <span>Missed Indicators</span>
-            <span className="text-red-500">-{missedFlags.length * 50} points</span>
-          </div>
+          {missedFlags.length > 0 && (
+            <div className="flex justify-between text-sm">
+              <span>Missed Indicators ({missedFlags.length})</span>
+              <span className="text-gray-500">+{missedFlags.length * 25} points</span>
+            </div>
+          )}
           {selectedFlags.length >= 3 && (
             <div className="flex justify-between text-sm">
               <span>Bonus (3+ indicators found)</span>

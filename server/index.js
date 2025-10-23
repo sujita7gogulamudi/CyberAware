@@ -25,8 +25,11 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
 mongoose.connect(MONGO_URI, {
   // options are managed by mongoose defaults
-}).then(() => {
+}).then(async () => {
   console.log('Connected to MongoDB');
+  // Import and run the database seeder
+  const { seedDatabase } = await import('./utils/dbSeeder.js');
+  await seedDatabase();
 }).catch((err) => {
   console.error('MongoDB connection error:', err.message);
 });
@@ -101,7 +104,25 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 app.get('/api/auth/profile', authenticateUser, async (req, res) => {
-  res.json(req.user);
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+    res.json({
+      id: user._id,
+      username: user.username,
+      role: user.role,
+      score: user.score || 0,
+      dashboardStats: user.dashboardStats || {
+        totalScore: 0,
+        correctScenarios: 0,
+        totalScenarios: 0,
+        performanceByType: {},
+        history: []
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching profile:', error);
+    res.status(500).json({ message: 'Failed to fetch profile' });
+  }
 });
 
 app.get('/health', (req, res) => {
