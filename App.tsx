@@ -7,6 +7,7 @@ import SimulationScreen from './components/screens/SimulationScreen';
 import ResultsScreen from './components/screens/ResultsScreen';
 import DashboardScreen from './components/screens/DashboardScreen';
 import ThreatIntelScreen from './components/screens/ThreatIntelScreen';
+import ChatbotScreen from './components/screens/ChatbotScreen';
 import { getScenarios } from './services/simulationService';
 import * as userService from './services/userService';
 import Loader from './components/ui/Loader';
@@ -164,10 +165,11 @@ const ScreenWrapper: React.FC = () => {
             <Route path="/login" element={<LoginScreen />} />
             <Route path="/" element={
                 <PrivateRoute>
-                    <HomeScreen 
+                    <HomeScreen
                         onStart={handleStartSimulation}
                         onShowDashboard={() => navigate('/dashboard')}
                         onShowThreatIntel={() => navigate('/threat-intel')}
+                        onShowChatbot={() => navigate('/chatbot')}
                     />
                 </PrivateRoute>
             } />
@@ -191,7 +193,14 @@ const ScreenWrapper: React.FC = () => {
             } />
             <Route path="/threat-intel" element={
                 <PrivateRoute>
-                    <ThreatIntelScreen 
+                    <ThreatIntelScreen
+                        onBack={() => navigate('/')}
+                    />
+                </PrivateRoute>
+            } />
+            <Route path="/chatbot" element={
+                <PrivateRoute>
+                    <ChatbotScreen
                         onBack={() => navigate('/')}
                     />
                 </PrivateRoute>

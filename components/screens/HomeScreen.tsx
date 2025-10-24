@@ -12,6 +12,7 @@ interface HomeScreenProps {
     onStart: (settings: SimulationSettings) => void;
     onShowDashboard: () => void;
     onShowThreatIntel: () => void;
+    onShowChatbot?: () => void;
 }
 
 const simulationOptions = [
@@ -25,7 +26,7 @@ const simulationOptions = [
 
 ];
 
-const HomeScreen: React.FC<HomeScreenProps> = ({ onStart, onShowDashboard, onShowThreatIntel }) => {
+const HomeScreen: React.FC<HomeScreenProps> = ({ onStart, onShowDashboard, onShowThreatIntel, onShowChatbot }) => {
     const [selectedType, setSelectedType] = useState<SimulationType>(SimulationType.BITB);
 
     const handleStart = () => {
@@ -77,6 +78,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onStart, onShowDashboard, onSho
                         <Icon name="brain" className="w-5 h-5"/>
                         <span>Threat Intel Hub</span>
                     </Button>
+                    {onShowChatbot && (
+                        <Button onClick={onShowChatbot} variant="secondary" className="w-full md:w-auto flex items-center justify-center gap-2">
+                            <Icon name="chat-bubble" className="w-5 h-5"/>
+                            <span>AI Assistant</span>
+                        </Button>
+                    )}
                 </div>
             </Card>
         </div>

@@ -15,17 +15,19 @@ type GameState = 'briefing' | 'running' | 'won' | 'lost_time' | 'lost_goal' | 'l
 
 const formatTime = (seconds: number) => {
     if (seconds < 0) return '00:00';
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+    const wholeSecs = Math.floor(seconds);
+    const mins = Math.floor(wholeSecs / 60);
+    const secs = wholeSecs % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
 const GAME_TICK_MS = 3000; // 3 seconds for faster pace
 
 const getRandomizedNextEventTime = (baseTime: number): number => {
-    const variance = baseTime * 0.4; // +/- 40% variance
-    const minTime = Math.max(10, baseTime - variance); // Minimum 10 seconds
-    const maxTime = baseTime + variance;
+    const reducedTime = Math.max(15, Math.floor(baseTime * 0.3));
+    const variance = reducedTime * 0.3;
+    const minTime = Math.max(10, reducedTime - variance);
+    const maxTime = reducedTime + variance;
     return Math.floor(Math.random() * (maxTime - minTime + 1)) + minTime;
 };
 

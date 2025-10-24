@@ -5,7 +5,6 @@ import { trainingPersistenceService } from '../../services/trainingPersistenceSe
 import Button from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import AnalyticsCharts from '../ui/AnalyticsCharts';
-import CyberChatbot, { Message } from '../ui/CyberChatbot';
 
 interface DashboardScreenProps {
     stats: UserStats;
@@ -36,8 +35,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
     const [stats, setStats] = useState<UserStats | null>(null);
     const [selectedFilter, setSelectedFilter] = useState<SimulationType | 'ALL'>('ALL');
     const [loading, setLoading] = useState(true);
-    const [chatHistory, setChatHistory] = useState<Message[]>([]);
-    const [chatInput, setChatInput] = useState('');
     const scrollPositionRef = useRef(0);
 
     // Restore scroll position
@@ -49,34 +46,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // Persist chat history and input in localStorage
-    useEffect(() => {
-        try {
-            const savedHistory = localStorage.getItem('chatHistory');
-            if (savedHistory) setChatHistory(JSON.parse(savedHistory));
-            const savedInput = localStorage.getItem('chatInput');
-            // Only set chatInput if savedInput is a valid string and not a JSON-stringified value
-            if (savedInput && savedInput !== '""' && !savedInput.startsWith('"\\')) {
-                setChatInput(savedInput);
-            } else {
-                // Clear corrupted localStorage data
-                localStorage.setItem('chatInput', '');
-                setChatInput('');
-            }
-        } catch (error) {
-            console.error('Failed to load chat data from localStorage:', error);
-            localStorage.setItem('chatInput', '');
-            setChatInput('');
-        }
-    }, []);
-
-    useEffect(() => {
-        localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
-    }, [chatHistory]);
-
-    useEffect(() => {
-        localStorage.setItem('chatInput', chatInput);
-    }, [chatInput]);
 
     // Load stats on mount
     useEffect(() => {
@@ -121,9 +90,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
         }
     };
 
-    const handleChatMessage = (newMessage: Message) => {
-        setChatHistory(prev => [...prev, newMessage]);
-    };
 
     const safeStats: UserStats = stats ?? initialStats ?? {
         score: 0,
@@ -272,16 +238,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ stats: initialStats, 
 
                 <AnalyticsCharts stats={safeStats} filter={selectedFilter} />
 
-                <div className="mt-12 mb-8">
-                    <h2 className="text-3xl font-bold text-brand-light mb-6 font-display text-center">Cybersecurity Assistant</h2>
-                    <CyberChatbot
-                        chatHistory={chatHistory}
-                        onMessage={handleChatMessage}
-                        input={chatInput}
-                        setInput={setChatInput}
-                    />
-                </div>
-                
                 <div className="text-center mt-12">
                     <Button onClick={handleRefresh} variant="secondary">
                         Refresh Stats

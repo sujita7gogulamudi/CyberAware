@@ -1,5 +1,3 @@
-
-
 import React from 'react';
 import { ScenarioResult } from '../../types';
 import Button from './Button';

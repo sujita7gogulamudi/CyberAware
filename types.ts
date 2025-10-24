@@ -27,10 +27,12 @@ export type IconName =
   | 'terminal'
   | 'sun'
   | 'moon'
-  // ADD: Add browser-window icon for BitB simulation
   | 'browser-window'
-  // ADD: Add brain icon for Threat Intel Hub
-  | 'brain';
+  | 'brain'
+  | 'activity'
+  | 'book'
+  | 'code'
+  | 'eye';
 
 
 // App state management

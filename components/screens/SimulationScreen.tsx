@@ -171,9 +171,9 @@ const SimulationScreen: React.FC<SimulationScreenProps> = ({ scenario, onComplet
 
     return (
         <div className="w-full h-screen flex flex-col items-center justify-center p-4">
-            <div className={`w-full h-full max-w-7xl flex gap-4 ${isProcedural ? 'max-w-full' : ''}`}>
+            <div className={`w-full h-full flex gap-4 ${isProcedural ? 'max-w-full' : 'max-w-7xl'}`}>
                 {/* Main simulation view */}
-                <div className={`h-full bg-brand-secondary rounded-lg overflow-hidden shadow-2xl ${showSidebar ? 'flex-[3]' : 'flex-1'}`}>
+                <div className={`h-full bg-brand-secondary rounded-lg overflow-hidden shadow-2xl ${showSidebar ? 'flex-[3]' : 'w-full'}`}>
                     {renderSimulation()}
                 </div>
 
