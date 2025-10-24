@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { askCyberSecurityQuestion } from '../../services/geminiService';
 import Button from './Button';
 
@@ -7,19 +7,25 @@ interface Message {
     content: string;
 }
 
-export default function CyberChatbot() {
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [input, setInput] = useState('');
+interface CyberChatbotProps {
+    chatHistory: Message[];
+    onMessage: (message: Message) => void;
+    input: string;
+    setInput: (value: string) => void;
+}
+
+export default function CyberChatbot({ chatHistory, onMessage, input, setInput }: CyberChatbotProps) {
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const prevMessageCount = useRef(chatHistory.length);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-
+    // Scroll to bottom only when a new message is added
     useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
+        if (chatHistory.length > prevMessageCount.current) {
+            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+        prevMessageCount.current = chatHistory.length;
+    }, [chatHistory]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -27,18 +33,21 @@ export default function CyberChatbot() {
 
         const userMessage = input.trim();
         setInput('');
-        setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+        const newUserMessage: Message = { role: 'user', content: userMessage };
+        onMessage(newUserMessage);
         setIsLoading(true);
 
         try {
             const response = await askCyberSecurityQuestion(userMessage);
-            setMessages(prev => [...prev, { role: 'assistant', content: response }]);
+            const assistantMessage: Message = { role: 'assistant', content: response };
+            onMessage(assistantMessage);
         } catch (error) {
             console.error('Error getting response:', error);
-            setMessages(prev => [...prev, { 
-                role: 'assistant', 
-                content: 'Sorry, I encountered an error. Please try again.' 
-            }]);
+            const errorMessage: Message = {
+                role: 'assistant',
+                content: 'Sorry, I encountered an error. Please try again.'
+            };
+            onMessage(errorMessage);
         } finally {
             setIsLoading(false);
         }
@@ -56,7 +65,7 @@ export default function CyberChatbot() {
             </div>
 
             <div className="flex-grow overflow-y-auto p-4 space-y-4">
-                {messages.map((message, index) => (
+                {chatHistory.map((message, index) => (
                     <div
                         key={index}
                         className={`flex ${
