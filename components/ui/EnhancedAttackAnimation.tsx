@@ -68,7 +68,12 @@ const EnhancedAttackAnimation: React.FC<EnhancedAttackAnimationProps> = ({ attac
                                     <animate attributeName="opacity" values="1;1;1;0;0;0;0;0" dur="8s" repeatCount="indefinite"/>
                                 </animateMotion>
                             </rect>
-                            <text x="0" y="4" textAnchor="middle" fontSize="16" fill="#fff">📧</text>
+                            <text x="0" y="4" textAnchor="middle" fontSize="16" fill="#fff">
+                                <animateMotion dur="2s" repeatCount="indefinite" path="M 140,150 Q 250,50 360,150">
+                                    <animate attributeName="opacity" values="1;1;1;0;0;0;0;0" dur="8s" repeatCount="indefinite"/>
+                                </animateMotion>
+                                📧
+                            </text>
                         </g>
 
                         <g transform="translate(250, 100)" opacity="0">
@@ -89,7 +94,12 @@ const EnhancedAttackAnimation: React.FC<EnhancedAttackAnimationProps> = ({ attac
                                     <animate attributeName="opacity" values="0;0;0;0;0;1;1;0" dur="8s" repeatCount="indefinite"/>
                                 </animateMotion>
                             </path>
-                            <text x="0" y="2" textAnchor="middle" fontSize="12" fill="#000" fontWeight="bold">🔑</text>
+                            <text x="0" y="2" textAnchor="middle" fontSize="12" fill="#000" fontWeight="bold">
+                                <animateMotion dur="2.5s" begin="4s" repeatCount="indefinite" path="M 360,150 Q 250,220 140,150">
+                                    <animate attributeName="opacity" values="0;0;0;0;0;1;1;0" dur="8s" repeatCount="indefinite"/>
+                                </animateMotion>
+                                🔑
+                            </text>
                         </g>
 
                         <path d="M 360,150 Q 250,220 140,150" stroke="#facc15" strokeWidth="3" fill="none" strokeDasharray="8,4" filter="url(#glow)">
@@ -353,12 +363,15 @@ const EnhancedAttackAnimation: React.FC<EnhancedAttackAnimationProps> = ({ attac
                                 <animateMotion dur="3s" repeatCount="indefinite" path="M 115,150 L 375,150"/>
                             </rect>
                             <text x="0" y="-8" textAnchor="middle" fontSize="9" fill="#facc15" fontFamily="monospace" fontWeight="bold">
+                                <animateMotion dur="3s" repeatCount="indefinite" path="M 115,150 L 375,150"/>
                                 ' OR '1'='1' --
                             </text>
                             <text x="0" y="8" textAnchor="middle" fontSize="8" fill="#ef4444">
+                                <animateMotion dur="3s" repeatCount="indefinite" path="M 115,150 L 375,150"/>
                                 SQL INJECTION
                             </text>
                             <text x="0" y="20" textAnchor="middle" fontSize="7" fill="#9ca3af">
+                                <animateMotion dur="3s" repeatCount="indefinite" path="M 115,150 L 375,150"/>
                                 Malicious Query
                             </text>
                         </g>
