@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import http from 'http';
+import { Server } from 'socket.io';
 import multiplayerRoutes from './routes/multiplayer.js';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
@@ -17,6 +19,14 @@ import Scenario from './models/Scenario.js';
 import User from './models/User.js';
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*', // Be more specific in production
+    methods: ['GET', 'POST'],
+  },
+});
+
 app.use(cors());
 app.use(express.json());
 
@@ -159,9 +169,40 @@ app.use('/api/user', userRoutes);
 app.use('/static', express.static(path.join(__dirname, 'data')));
 
 // Multiplayer routes
-app.use('/api/multiplayer', multiplayerRoutes);
+app.use('/api/multiplayer', multiplayerRoutes(io));
+
+io.on('connection', (socket) => {
+  console.log('a user connected');
+
+  socket.on('disconnect', () => {
+    console.log('user disconnected');
+  });
+
+  // Example of a custom event
+  socket.on('chat message', (msg) => {
+    io.emit('chat message', msg);
+  });
+  // Allow a client to join a session room so updates can be scoped
+  socket.on('joinSession', (sessionId) => {
+    try {
+      socket.join(sessionId);
+      console.log(`Socket ${socket.id} joined session room ${sessionId}`);
+    } catch (e) {
+      console.error('Failed to join session room', e);
+    }
+  });
+
+  socket.on('leaveSession', (sessionId) => {
+    try {
+      socket.leave(sessionId);
+      console.log(`Socket ${socket.id} left session room ${sessionId}`);
+    } catch (e) {
+      console.error('Failed to leave session room', e);
+    }
+  });
+});
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });

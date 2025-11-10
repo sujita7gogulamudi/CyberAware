@@ -32,7 +32,11 @@ export type IconName =
   | 'activity'
   | 'book'
   | 'code'
-  | 'eye';
+  | 'eye'
+    | 'users'
+    | 'swords'
+    | 'plus-circle'
+    | 'arrow-left';
 
 
 // App state management
@@ -58,7 +62,7 @@ export interface MultiplayerAction {
 }
 
 export interface MultiplayerParticipant {
-    userId: string;
+    userId: string | { _id?: string; username?: string };
     role: MultiplayerRole;
     joinedAt: Date;
     score: number;
@@ -67,7 +71,8 @@ export interface MultiplayerParticipant {
 
 export interface MultiplayerSession {
     _id: string;
-    scenarioId: string;
+    // scenarioId may be populated with a scenario document when returned from the server
+    scenarioId: string | { _id?: string; name?: string; title?: string };
     status: 'waiting' | 'in-progress' | 'completed';
     participants: MultiplayerParticipant[];
     maxParticipants: number;
@@ -93,8 +98,8 @@ export enum SimulationType {
     MITM = 'MITM',
     INCIDENT_RESPONSE = 'INCIDENT_RESPONSE',
     RANSOMWARE = 'RANSOMWARE',
-    // ADD: Add new BitB simulation type
     BITB = 'BITB',
+    MULTIPLAYER = 'MULTIPLAYER',
 }
 
 export enum Difficulty {
@@ -252,7 +257,8 @@ export interface ToolResult {
 
 // The core simulation scenario object
 export interface SimulationScenario {
-    scenarioId: string;
+    scenarioId?: string;
+    id?: string;
     type: SimulationType;
     isPhishing: boolean;
     // UPDATE: Add BitbContent to the content union type
@@ -272,8 +278,25 @@ export interface ScenarioResult {
     scenario: SimulationScenario;
     selectedFlagIds: string[];
     isCorrect: boolean; // Did the user correctly identify it as phishing or safe?
-    score: number; // Points earned in this scenario
-    maxPossibleScore: number; // Maximum points possible for this scenario
+    score?: number; // Points earned in this scenario
+    maxPossibleScore?: number; // Maximum points possible for this scenario
+}
+
+// Frontend multiplayer scenario descriptor (from server)
+export interface MultiplayerScenario {
+    _id?: string;
+    name: string;
+    description?: string;
+    type?: string;
+    difficulty?: 'EASY' | 'MEDIUM' | 'ADVANCED';
+    scenarioConfig: {
+        timeLimit?: number;
+        roles: {
+            name: string;
+            description: string;
+            objectives: string[];
+        }[];
+    };
 }
 
 // Interface for tracking user attempts with detailed information

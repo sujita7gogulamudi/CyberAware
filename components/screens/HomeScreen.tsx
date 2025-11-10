@@ -1,7 +1,5 @@
 
 
-
-
 import React, { useState } from 'react';
 import { SimulationType, Difficulty, SimulationSettings } from '../../types';
 import Button from '../ui/Button';
@@ -16,8 +14,8 @@ interface HomeScreenProps {
 }
 
 const simulationOptions = [
-    // UPDATE: Add BitB and make it the featured simulation
-    { type: SimulationType.BITB, label: 'Browser-in-the-Browser', icon: 'browser-window' as const, isFeatured: true, tag: 'Expert' },
+    { type: SimulationType.MULTIPLAYER, label: 'Multiplayer', icon: 'users' as const, isFeatured: true, tag: 'New' },
+    { type: SimulationType.BITB, label: 'Browser-in-the-Browser', icon: 'browser-window' as const, isFeatured: false, tag: 'Expert' },
     { type: SimulationType.INCIDENT_RESPONSE, label: 'Live Incident Response', icon: 'terminal' as const, tag: 'Advanced' },
     { type: SimulationType.EMAIL, label: 'Email Phishing', icon: 'email' as const },
     { type: SimulationType.CHAT_SCAM, label: 'SMISHING', icon: 'sms' as const },
@@ -27,7 +25,7 @@ const simulationOptions = [
 ];
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ onStart, onShowDashboard, onShowThreatIntel, onShowChatbot }) => {
-    const [selectedType, setSelectedType] = useState<SimulationType>(SimulationType.BITB);
+    const [selectedType, setSelectedType] = useState<SimulationType>(SimulationType.MULTIPLAYER);
 
     const handleStart = () => {
         onStart({ type: selectedType, difficulty: Difficulty.ADVANCED });

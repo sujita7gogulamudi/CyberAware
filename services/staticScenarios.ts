@@ -212,6 +212,7 @@ export const staticScenarios: Record<SimulationType, SimulationScenario[]> = {
             availableTools: [],
         }
     ],
+    [SimulationType.MULTIPLAYER]: [],
     [SimulationType.INCIDENT_RESPONSE]: [
         {
             type: SimulationType.INCIDENT_RESPONSE,

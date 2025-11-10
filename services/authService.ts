@@ -36,8 +36,11 @@ export const useAuth = () => {
 
       const data = await response.json();
       localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      setAuthState({ user: data.user, token: data.token });
+  const expiresAt = Date.now() + (24 * 60 * 60 * 1000);
+  localStorage.setItem('token', data.token);
+  localStorage.setItem('tokenExpires', expiresAt.toString());
+  localStorage.setItem('user', JSON.stringify(data.user));
+  setAuthState({ user: data.user, token: data.token, expiresAt });
       return data;
     } catch (error) {
       throw error;
@@ -61,8 +64,11 @@ export const useAuth = () => {
 
       const data = await response.json();
       localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      setAuthState({ user: data.user, token: data.token });
+  const expiresAt = Date.now() + (24 * 60 * 60 * 1000);
+  localStorage.setItem('token', data.token);
+  localStorage.setItem('tokenExpires', expiresAt.toString());
+  localStorage.setItem('user', JSON.stringify(data.user));
+  setAuthState({ user: data.user, token: data.token, expiresAt });
       return data;
     } catch (error) {
       throw error;

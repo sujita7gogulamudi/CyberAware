@@ -64,7 +64,13 @@ const Toolkit: React.FC<ToolkitProps> = ({ analysis, availableTools }) => {
             {usedTools.length > 0 && (
                 <div>
                      <h3 className="text-lg font-bold text-brand-subtle text-center mb-2">Evidence</h3>
-                     <EvidenceTerminal results={usedTools} />
+                            <EvidenceTerminal
+                                role="defender"
+                                sessionId={''}
+                                results={usedTools}
+                                onAction={async () => {}}
+                                onScoreUpdate={async () => {}}
+                            />
                 </div>
             )}
         </div>

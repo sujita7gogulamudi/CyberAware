@@ -8,6 +8,8 @@ import ResultsScreen from './components/screens/ResultsScreen';
 import DashboardScreen from './components/screens/DashboardScreen';
 import ThreatIntelScreen from './components/screens/ThreatIntelScreen';
 import ChatbotScreen from './components/screens/ChatbotScreen';
+import MultiplayerScreen from './components/screens/MultiplayerScreen';
+import MultiplayerSimulationScreen from './components/screens/MultiplayerSimulationScreen';
 import { getScenarios } from './services/simulationService';
 import * as userService from './services/userService';
 import Loader from './components/ui/Loader';
@@ -157,7 +159,11 @@ const ScreenWrapper: React.FC = () => {
     }, []);
 
     const handleStartSimulation = (settings: SimulationSettings) => {
+        if (settings.type === SimulationType.MULTIPLAYER) {
+            navigate('/multiplayer');
+        } else {
             navigate('/simulation', { state: { settings } });
+        }
     };
 
     return (
@@ -203,6 +209,16 @@ const ScreenWrapper: React.FC = () => {
                     <ChatbotScreen
                         onBack={() => navigate('/')}
                     />
+                </PrivateRoute>
+            } />
+            <Route path="/multiplayer" element={
+                <PrivateRoute>
+                    <MultiplayerScreen />
+                </PrivateRoute>
+            } />
+            <Route path="/multiplayer/:sessionId" element={
+                <PrivateRoute>
+                    <MultiplayerSimulationScreen />
                 </PrivateRoute>
             } />
             <Route path="*" element={<Navigate to="/" replace />} />

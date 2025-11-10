@@ -85,6 +85,15 @@ export const multiplayerService = {
     return response.json();
   },
 
+  async getMultiplayerScenarios() {
+    const headers = getAuthHeaders();
+    const response = await fetch(`${API_URL}/scenarios`, { headers });
+    if (!response.ok) {
+      throw new Error('Failed to fetch multiplayer scenarios');
+    }
+    return response.json();
+  },
+
   async getSessionDetails(sessionId: string) {
     const headers = getAuthHeaders();
     const response = await fetch(`${API_URL}/sessions/${sessionId}`, {
