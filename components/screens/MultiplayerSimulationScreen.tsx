@@ -363,7 +363,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                             <button onClick={() => setChatPrefill('Hello, I can help you secure your account. Can you confirm the last 4 digits of your phone?')} className="px-3 py-1 bg-cyan-600 text-white rounded">Prefill empathy</button>
                             <button onClick={() => setChatPrefill('Please do NOT click that link. I will send a secure reset link via this channel.')} className="px-3 py-1 bg-cyber-neon-pink text-black rounded">Warn user</button>
                           </div>
-                          <div className="mt-3 text-xs text-gray-400">Support Chat mode focuses on communication — suggestions will prefill the chat composer.</div>
+                          <div className="mt-3 text-xs text-gray-400">Support Chat mode focuses on communication – suggestions will prefill the chat composer.</div>
                         </div>
                       )}
                     </div>
@@ -372,7 +372,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                       <SuggestionsPanel
                         title={mode === 'support' ? 'Helpful Replies' : 'Smart Suggestions'}
                         suggestions={mode === 'support' ? [
-                          { id: 's1', title: 'Calm Reassurance', description: 'Reassure user and gather minimal info', actionLabel: 'Send', exampleChat: 'I understand — let me help. What device are you using right now?' },
+                          { id: 's1', title: 'Calm Reassurance', description: 'Reassure user and gather minimal info', actionLabel: 'Send', exampleChat: 'I understand – let me help. What device are you using right now?' },
                           { id: 's2', title: 'Secure Link', description: 'Provide secure reset workflow', actionLabel: 'Send', exampleChat: 'I will send a secure reset link. Do you see the email from no-reply@secure?' }
                         ] : [
                           { id: 'a1', title: 'Quick Scan', description: 'Run a rapid port/service scan', actionLabel: 'Run' },
@@ -382,7 +382,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                           // map suggestions to actions
                           if (id === 'a1') handleActionClick('scan');
                           if (id === 'a2') handleActionClick('isolate');
-                          if (id === 's1') setChatPrefill('I understand — let me help. What device are you using right now?');
+                          if (id === 's1') setChatPrefill('I understand – let me help. What device are you using right now?');
                           if (id === 's2') setChatPrefill('I will send a secure reset link. Do you see the email from no-reply@secure?');
                         }}
                         onPrefillChat={(text) => setChatPrefill(text)}
@@ -414,7 +414,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
               </div>
             </div>
 
-            <div className="p-4 bg-gray-900 rounded">
+            <div className="p-4 bg-gray-900 rounded relative">
               <div className="space-y-4">
                 {mode === 'support' ? (
                   <div>
@@ -430,7 +430,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                         <div className="mt-2 text-xs text-yellow-300">Waiting for another participant to join. Share the room code above so a teammate can join.</div>
                       )}
                       {bothRolesPresent && (
-                        <div className="mt-2 text-xs text-green-400">Both participants present — chat is enabled.</div>
+                        <div className="mt-2 text-xs text-green-400">Both participants present – chat is enabled.</div>
                       )}
                     </div>
                     <ChatComposer initialText={chatPrefill} disabled={!bothRolesPresent} onSend={async (text) => {
@@ -474,6 +474,45 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                   </div>
                 )}
               </div>
+              
+              {/* Waiting overlay for Support Chat mode */}
+              {mode === 'support' && !bothRolesPresent && participant && (
+                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-lg flex items-center justify-center pointer-events-none z-10">
+                  <div
+                    style={{
+                      background: 'rgba(40, 30, 0, 0.98)',
+                      color: '#ffe066',
+                      padding: '24px 32px',
+                      borderRadius: '16px',
+                      fontFamily: 'monospace',
+                      fontSize: '1.1rem',
+                      boxShadow: '0 2px 24px 0 #000',
+                      border: '2px solid #ffe066',
+                      minWidth: '340px',
+                      maxWidth: '90vw',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{fontWeight: 'bold', fontSize: '1.2rem', marginBottom: '8px'}}>Waiting for another player to join</div>
+                    <div style={{fontSize: '1rem', marginBottom: '10px'}}>Share this room code with your teammate:</div>
+                    <div style={{
+                      display: 'inline-block',
+                      background: '#222',
+                      color: '#7fe3ff',
+                      padding: '10px 24px',
+                      borderRadius: '8px',
+                      fontFamily: 'monospace',
+                      fontSize: '1.3rem',
+                      letterSpacing: '0.18em',
+                      border: '2px solid #ff2fa0',
+                      marginBottom: '10px',
+                      wordBreak: 'break-all',
+                      maxWidth: '100%',
+                    }}>{session.roomCode || '—'}</div>
+                    <div style={{fontSize: '0.95rem', color: '#ffe066', marginTop: '8px'}}>Session will start automatically when both roles are present.</div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -499,8 +538,6 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                 ))}
             </div>
           </div>
-
-          {/* Removed duplicate visual overview and recent actions - these are shown above/below once to avoid redundancy */}
         </Card>
 
         {/* Role Onboarding Modal */}
@@ -582,7 +619,6 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                         Players: {session.participants.length}/{session.maxParticipants}
                       </p>
                     </div>
-                    {/* Per-session join button removed. Use the global Join by Code button above. */}
                   </div>
                 </Card>
               ))}
