@@ -45,6 +45,12 @@ const multiplayerSessionSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
+  // session-level mode: determines the flavour of the multiplayer experience
+  mode: {
+    type: String,
+    enum: ['mitm', 'live', 'support'],
+    default: 'mitm'
+  },
   roomCode: {
     type: String,
     required: false,

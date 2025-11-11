@@ -19,7 +19,7 @@ export default function (io) {
   // Create a new multiplayer session
   router.post('/sessions', authenticateUser, async (req, res) => {
     try {
-      const { scenarioId, role } = req.body;
+      const { scenarioId, role, mode } = req.body;
 
       // Validate that the scenario exists
       const scenario = await MultiplayerScenario.findById(scenarioId);
@@ -42,6 +42,7 @@ export default function (io) {
           userId: req.user.id,
           role: role || 'Attacker', // Default to attacker if not specified
         }],
+        mode: mode || 'mitm',
         scenarioConfig: scenario.scenarioConfig,
         roomCode: generateCode(6),
       });

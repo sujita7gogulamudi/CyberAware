@@ -31,7 +31,7 @@ interface MultiplayerSession {
 const API_URL = 'http://localhost:4000/api/multiplayer';
 
 export const multiplayerService = {
-  async createSession(scenarioId: string, role: string, config: any) {
+  async createSession(scenarioId: string, role: string, config: any, mode?: 'mitm' | 'live' | 'support') {
     const headers = getAuthHeaders();
     const response = await fetch(`${API_URL}/sessions`, {
       method: 'POST',
@@ -42,6 +42,7 @@ export const multiplayerService = {
       body: JSON.stringify({
         scenarioId,
         role,
+        mode,
         maxParticipants: 2,
         scenarioConfig: config,
       }),

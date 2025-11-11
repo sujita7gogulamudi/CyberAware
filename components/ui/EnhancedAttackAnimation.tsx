@@ -5,10 +5,13 @@ type AttackType = 'PHISHING' | 'MITM' | 'BITB' | 'RANSOMWARE' | 'SQL_INJECTION' 
 interface EnhancedAttackAnimationProps {
     attackType: AttackType;
     isDetailed?: boolean;
+    // Optional size hint for different contexts. small = compact overview, medium = card, large = fullscreen/detail
+    size?: 'small' | 'medium' | 'large';
 }
 
-const EnhancedAttackAnimation: React.FC<EnhancedAttackAnimationProps> = ({ attackType, isDetailed = false }) => {
-    const size = isDetailed ? 'w-full h-[400px]' : 'w-full h-full';
+const EnhancedAttackAnimation: React.FC<EnhancedAttackAnimationProps> = ({ attackType, isDetailed = false, size = 'large' }) => {
+    // Map size hint to sensible Tailwind classes. Keep responsive defaults.
+    const sizeClass = size === 'small' ? 'w-full h-[160px] md:h-[200px]' : size === 'medium' ? 'w-full h-[260px]' : (isDetailed ? 'w-full h-[480px]' : 'w-full h-full');
 
     const renderAnimation = () => {
         switch (attackType) {
@@ -563,7 +566,7 @@ const EnhancedAttackAnimation: React.FC<EnhancedAttackAnimationProps> = ({ attac
     };
 
     return (
-        <div className={size}>
+        <div className={sizeClass}>
             {renderAnimation()}
         </div>
     );

@@ -58,7 +58,7 @@ async function seedMultiplayerScenarios() {
             timeLimit: 600, // 10 minutes
             roles: [
               {
-                name: "attacker",
+                name: "Attacker",
                 description: "Your goal is to gain access to the network and exfiltrate sensitive data without being detected.",
                 objectives: [
                   "Deploy malicious payload",
@@ -67,7 +67,7 @@ async function seedMultiplayerScenarios() {
                 ]
               },
               {
-                name: "defender",
+                name: "Defender",
                 description: "Monitor network traffic and respond to suspicious activity to prevent data exfiltration.",
                 objectives: [
                   "Monitor network activity",
