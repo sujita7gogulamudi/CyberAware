@@ -27,6 +27,14 @@ export default function (io) {
         return res.status(404).json({ message: 'Multiplayer scenario not found' });
       }
       
+      // Generate a short room code for join-by-code flow
+      const generateCode = (len = 6) => {
+        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      };
+
       const session = new MultiplayerSession({
         scenarioId,
         maxParticipants: 2, // All multiplayer games are 1v1 for now
@@ -35,6 +43,7 @@ export default function (io) {
           role: role || 'Attacker', // Default to attacker if not specified
         }],
         scenarioConfig: scenario.scenarioConfig,
+        roomCode: generateCode(6),
       });
 
       await session.save();
@@ -60,6 +69,13 @@ export default function (io) {
 
       // Use role from frontend
       const requestedRole = req.body.role;
+      const providedCode = req.body.roomCode;
+      // Validate room code if session has one
+      if (session.roomCode) {
+        if (!providedCode || providedCode.toString().trim().toUpperCase() !== session.roomCode.toString().trim().toUpperCase()) {
+          return res.status(400).json({ message: 'Invalid room code' });
+        }
+      }
       if (!requestedRole) {
         return res.status(400).json({ message: 'Role is required to join session' });
       }
@@ -90,8 +106,27 @@ export default function (io) {
       .populate('scenarioId', 'name description')
       .populate('participants.userId', 'username')
       .sort({ createdAt: -1 });
-      
-      res.json(sessions.filter(s => s.participants[0].userId.toString() !== req.user.id));
+
+      // Server-side sanity filter: remove any sessions missing a populated scenario
+      // or missing a valid first participant userId. This prevents stray/placeholder
+      // sessions from being shown in the lobby.
+      const filtered = sessions.filter(s => {
+        if (!s) return false;
+        if (!s.scenarioId) return false;
+        if (!s.participants || s.participants.length === 0) return false;
+        const firstUser = s.participants[0].userId;
+        if (!firstUser) return false;
+        try {
+          // Don't return sessions created by the requesting user
+          const firstUserId = typeof firstUser === 'string' ? firstUser : (firstUser._id || firstUser.id);
+          if (firstUserId && firstUserId.toString() === req.user.id) return false;
+        } catch (e) {
+          // ignore and allow session through if we can't determine
+        }
+        return true;
+      });
+
+      res.json(filtered);
     } catch (error) {
       res.status(500).json({ message: 'Error fetching sessions', error: error.message });
     }

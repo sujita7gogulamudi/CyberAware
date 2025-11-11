@@ -45,6 +45,11 @@ const multiplayerSessionSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
+  roomCode: {
+    type: String,
+    required: false,
+    index: true
+  },
   createdAt: {
     type: Date,
     default: Date.now

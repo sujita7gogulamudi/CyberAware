@@ -24,6 +24,10 @@ interface EvidenceTerminalProps {
   onAction: (actionType: string, data: any) => Promise<void>;
   onScoreUpdate: (delta: number) => Promise<void>;
   results?: Array<{ tool: string; result: string }>; // optional evidence/tool results to show
+  disabled?: boolean;
+  roomCode?: string;
+  waitingForPlayer?: boolean;
+  participantName?: string;
 }
 
 interface Suggestion {
@@ -135,7 +139,7 @@ const ATTACKER_COMMANDS = {
   }
 };
 
-const EvidenceTerminal: React.FC<EvidenceTerminalProps> = ({ role, sessionId, scenario, onAction, onScoreUpdate, results }) => {
+const EvidenceTerminal: React.FC<EvidenceTerminalProps> = ({ role, sessionId, scenario, onAction, onScoreUpdate, results, disabled = false, roomCode, waitingForPlayer, participantName }) => {
   const [command, setCommand] = useState('');
   const [history, setHistory] = useState<CommandResult[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -232,8 +236,10 @@ const EvidenceTerminal: React.FC<EvidenceTerminalProps> = ({ role, sessionId, sc
   }, [recentActions]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCommand(e.target.value);
-    setShowSuggestions(true);
+    const val = e.target.value;
+    setCommand(val);
+    // only show suggestions when user has typed something
+    setShowSuggestions(val.length > 0);
     setSuggestionIndex(-1);
   };
 
@@ -463,7 +469,7 @@ const EvidenceTerminal: React.FC<EvidenceTerminalProps> = ({ role, sessionId, sc
   };
 
   return (
-    <div className="bg-black rounded-lg p-4 font-mono text-sm h-[400px] flex flex-col">
+    <div className="bg-black rounded-lg p-4 font-mono text-sm h-full flex flex-col">
       <div className="flex justify-between items-center mb-2">
         <div className="text-gray-400">Terminal ({role})</div>
         <div className="flex space-x-2">
@@ -521,14 +527,15 @@ const EvidenceTerminal: React.FC<EvidenceTerminalProps> = ({ role, sessionId, sc
             value={command}
             onChange={handleInputChange}
             onKeyDown={handleCommand}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => setShowSuggestions(command.length > 0)}
             className="flex-1 bg-transparent outline-none"
+            disabled={disabled}
             autoFocus
           />
         </div>
         
         {/* Command suggestions and help */}
-        {(showSuggestions && (suggestions.length > 0 || phaseSuggestions.length > 0)) && (
+  {(showSuggestions && suggestions.length > 0) && (
           <div className="absolute bottom-full left-0 w-full bg-gray-900 border border-gray-700 rounded-t-lg overflow-hidden mb-1 max-h-[300px] overflow-y-auto">
             {suggestions.length > 0 ? (
               suggestions.map((suggestion, index) => (
@@ -594,6 +601,44 @@ const EvidenceTerminal: React.FC<EvidenceTerminalProps> = ({ role, sessionId, sc
           }`}>
             {commands[command.split(' ')[0]].impact}
           </span>
+        </div>
+      )}
+      {/* Disabled overlay */}
+      {disabled && (
+        <div className="absolute inset-0 bg-black/60 rounded-lg flex items-center justify-center pointer-events-none">
+          <div
+            style={{
+              background: 'rgba(40, 30, 0, 0.98)',
+              color: '#ffe066',
+              padding: '24px 32px',
+              borderRadius: '16px',
+              fontFamily: 'monospace',
+              fontSize: '1.1rem',
+              boxShadow: '0 2px 24px 0 #000',
+              border: '2px solid #ffe066',
+              minWidth: '340px',
+              maxWidth: '90vw',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{fontWeight: 'bold', fontSize: '1.2rem', marginBottom: '8px'}}>Waiting for another player to join</div>
+            <div style={{fontSize: '1rem', marginBottom: '10px'}}>Share this room code with your teammate:</div>
+            <div style={{
+              display: 'inline-block',
+              background: '#222',
+              color: '#7fe3ff',
+              padding: '10px 24px',
+              borderRadius: '8px',
+              fontFamily: 'monospace',
+              fontSize: '1.3rem',
+              letterSpacing: '0.18em',
+              border: '2px solid #ff2fa0',
+              marginBottom: '10px',
+              wordBreak: 'break-all',
+              maxWidth: '100%',
+            }}>{roomCode || '—'}</div>
+            <div style={{fontSize: '0.95rem', color: '#ffe066', marginTop: '8px'}}>Session will start automatically when both roles are present.</div>
+          </div>
         </div>
       )}
     </div>

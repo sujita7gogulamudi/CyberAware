@@ -54,7 +54,7 @@ export const multiplayerService = {
     return response.json();
   },
 
-  async joinSession(sessionId: string, role: string) {
+  async joinSession(sessionId: string, role: string, roomCode?: string) {
     const headers = getAuthHeaders();
     const response = await fetch(`${API_URL}/sessions/${sessionId}/join`, {
       method: 'POST',
@@ -62,7 +62,7 @@ export const multiplayerService = {
         'Content-Type': 'application/json',
         ...headers,
       },
-      body: JSON.stringify({ role }),
+      body: JSON.stringify({ role, roomCode }),
     });
 
     if (!response.ok) {
@@ -83,6 +83,19 @@ export const multiplayerService = {
     }
 
     return response.json();
+  },
+
+  // Find a session by room code and join it
+  async joinByCode(code: string, role: string) {
+    if (!code) throw new Error('Code is required');
+    // Fetch available sessions and search for matching room code
+    const sessions = await this.getAvailableSessions();
+    const found = sessions.find((s: any) => s.roomCode && s.roomCode.toString().trim().toUpperCase() === code.toString().trim().toUpperCase());
+    if (!found) {
+      throw new Error('No session with that code');
+    }
+    // Attempt to join via normal join endpoint (server validates code)
+    return this.joinSession(found._id, role, code);
   },
 
   async getMultiplayerScenarios() {

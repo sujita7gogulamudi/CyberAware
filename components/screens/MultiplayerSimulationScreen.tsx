@@ -85,6 +85,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
           setSession(sessionData);
         } else {
           const sessions = await multiplayerService.getAvailableSessions();
+          // Use server-provided session list directly. Avoid client-side filtering that may hide newly-created sessions.
           setAvailableSessions(sessions);
         }
       } catch (err) {
@@ -153,10 +154,12 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
 
     try {
       setLoading(true);
-      await multiplayerService.joinSession(sessionId, selectedRole);
+      const code = window.prompt('Enter room code to join this session:');
+      if (code === null) return;
+      await multiplayerService.joinSession(sessionId, selectedRole, code.trim());
       navigate(`/multiplayer/session/${sessionId}`);
     } catch (err) {
-      setError('Failed to join session. Please try again.');
+      setError('Failed to join session. The room code may be incorrect or the session may be unavailable.');
     } finally {
       setLoading(false);
     }
@@ -211,6 +214,8 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
     };
 
     const storedIdent = getStoredUserIdentifier();
+
+  const creatorId = session.participants?.[0]?.userId?._id || session.participants?.[0]?.userId;
 
     const participant = session.participants.find((p: any) => {
       const pidObj = p.userId;
@@ -269,24 +274,39 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
           <h2 className="text-2xl font-bold mb-2">Operation: {session.scenarioId?.name || session.scenarioId?.title || 'Multiplayer'}</h2>
           <p className="text-sm text-gray-400 mb-4">Status: {session.status}</p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-gray-900 rounded">
-              <h3 className="font-semibold mb-2">Participants</h3>
-              <ul className="space-y-2">
-                {session.participants.map((p: any) => (
-                  <li key={p.userId?._id || p.userId} className="flex justify-between items-center">
-                    <span>{p.userId?.username || p.userId}</span>
-                    <span className="text-sm text-gray-400">{p.role}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {/* Participants at top with compact visual overview */}
+          <div className="mb-4">
+            <div className="p-4 bg-gray-900 rounded flex items-start gap-4">
+              <div className="w-56">
+                <h3 className="font-semibold mb-2">Participants</h3>
+                <ul className="space-y-2 text-sm">
+                  {session.participants.map((p: any) => (
+                    <li key={p.userId?._id || p.userId} className="flex justify-between items-center">
+                      <span>{p.userId?.username || p.userId}</span>
+                      <span className="text-sm text-gray-400">{p.role}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-            <div className="p-4 bg-gray-900 rounded col-span-2">
+              <div className="flex-1 relative">
+                <h3 className="font-semibold mb-2">Visual Overview</h3>
+                <div className="bg-gray-800 rounded p-3">
+                  <EnhancedAttackAnimation
+                    attackType={determineAttackType(session.scenarioId)}
+                    isDetailed={false}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Status and Terminal side-by-side */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 bg-gray-900 rounded">
               <h3 className="font-semibold mb-2">Your Role</h3>
               <p className="mb-4">{role || 'Spectator (not joined)'}</p>
 
-              {/* Role Hint Panels */}
               <div className="space-y-4 mb-4">
                 <RoleHintPanel
                   role="attacker"
@@ -299,28 +319,26 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                   suggestedActions={defenderSuggested}
                 />
               </div>
+            </div>
 
-              {/* Terminal: always visible so users can type commands; actions are only recorded when joined. */}
+            <div className="p-4 bg-gray-900 rounded">
               <div className="space-y-4">
-                {!participant && (
-                  <div className="text-yellow-400 p-3 rounded bg-yellow-900/10 border border-yellow-800/20">
-                    Terminal available — join the session to have your commands recorded. You can practice commands here before joining.
-                  </div>
-                )}
+                
 
-                {!bothRolesPresent && participant && (
-                  <div className="text-yellow-400 p-3 rounded bg-yellow-900/10 border border-yellow-800/20">
-                    Waiting for another player to join — the session will start automatically when both roles are present.
-                  </div>
-                )}
-
-                <div className="p-4 bg-gray-900 rounded">
+                <div className="h-80">
                   <EvidenceTerminal
                     sessionId={session._id}
                     role={participant?.role || selectedRole || 'attacker'}
                     scenario={session.scenarioId}
+                    disabled={!bothRolesPresent}
+                    roomCode={session.roomCode}
+                    waitingForPlayer={!bothRolesPresent && !!participant}
+                    participantName={participant?.userId?.username || participant?.userId}
                     onAction={async (actionType, data) => {
-                      // Guard: only record actions when the user is a joined participant
+                      if (!bothRolesPresent) {
+                        setError('Waiting for the other player to join before you can act.');
+                        return;
+                      }
                       if (!session || !session._id || !participant) {
                         setError('You must join the session to execute commands that affect the operation.');
                         return;
@@ -339,17 +357,8 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
             </div>
           </div>
 
-          <div className="mt-6">
-            <h3 className="font-semibold mb-2">Visual Overview</h3>
-            <div className="bg-gray-900 rounded p-4">
-              <EnhancedAttackAnimation
-                  attackType={determineAttackType(session.scenarioId)}
-                  isDetailed={true}
-                />
-            </div>
-          </div>
-
-          <div className="mt-6">
+          {/* Recent actions below */}
+          <div className="mt-4">
             <h3 className="font-semibold mb-2">Recent Actions</h3>
             <div className="space-y-2">
               {(session.participants || [])
@@ -370,6 +379,8 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                 ))}
             </div>
           </div>
+
+          {/* Removed duplicate visual overview and recent actions - these are shown above/below once to avoid redundancy */}
         </Card>
 
         {/* Role Onboarding Modal */}
@@ -417,6 +428,27 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
           Create New Session
         </Button>
 
+        <div className="flex justify-between items-center mb-4">
+          <p className="text-sm text-gray-400">Or join an existing session using a room code.</p>
+          <Button onClick={async () => {
+            if (!selectedRole) {
+              setError('Please select a role before joining by code.');
+              return;
+            }
+            const code = window.prompt('Enter room code to join:');
+            if (code === null) return;
+            try {
+              setLoading(true);
+              const session = await multiplayerService.joinByCode(code.trim(), selectedRole);
+              navigate(`/multiplayer/session/${session._id}`);
+            } catch (err) {
+              setError('No such session exists with that code');
+            } finally {
+              setLoading(false);
+            }
+          }} disabled={!selectedRole} variant="secondary">Join by Code</Button>
+        </div>
+
         {availableSessions.length > 0 ? (
           <div>
             <h3 className="text-xl font-semibold mb-4">Available Sessions</h3>
@@ -430,13 +462,7 @@ const MultiplayerSimulationScreen: React.FC<MultiplayerSessionProps> = ({ sessio
                         Players: {session.participants.length}/{session.maxParticipants}
                       </p>
                     </div>
-                    <Button
-                      onClick={() => handleJoinSession(session._id)}
-                      disabled={!selectedRole}
-                      variant="secondary"
-                    >
-                      Join Session
-                    </Button>
+                    {/* Per-session join button removed. Use the global Join by Code button above. */}
                   </div>
                 </Card>
               ))}

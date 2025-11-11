@@ -22,6 +22,7 @@ const MultiplayerScreen: React.FC = () => {
                 multiplayerService.getAvailableSessions(),
                 multiplayerService.getMultiplayerScenarios(),
             ]);
+            // Use server-provided list directly. Server performs sanity filtering.
             setSessions(fetchedSessions);
             setScenarios(fetchedScenarios);
             if (fetchedScenarios.length > 0 && !selectedScenarioId) {
@@ -56,10 +57,13 @@ const MultiplayerScreen: React.FC = () => {
 
     const handleJoinSession = async (sessionId: string) => {
         try {
-            const session = await multiplayerService.joinSession(sessionId, selectedRole);
+            // Ask for room code
+            const code = window.prompt('Enter room code to join this session:');
+            if (code === null) return; // cancelled
+            const session = await multiplayerService.joinSession(sessionId, selectedRole, code.trim());
             navigate(`/multiplayer/${session._id}`);
         } catch (err) {
-            setError('Failed to join the game. It might be full or no longer available.');
+            setError('Failed to join the game. The room code may be incorrect or the session is no longer available.');
         }
     };
 
@@ -143,26 +147,29 @@ const MultiplayerScreen: React.FC = () => {
 
                 <div className="lg:col-span-2 bg-brand-primary-dark p-6 rounded-xl border border-cyber-neon-pink/30 shadow-cyber-pink">
                     <h2 className="text-3xl font-semibold text-cyber-neon-pink mb-6">// Join Operation</h2>
-                    <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-cyber-neon-pink scrollbar-track-brand-primary">
-                            {sessions.length === 0 ? (
-                            <div className="text-center text-brand-subtle py-16">
-                                <p>No active operations found.</p>
-                                <p className="text-sm">Be the first to initiate.</p>
-                            </div>
-                        ) : (
-                            sessions.map(session => (
-                                <div key={session._id} className="bg-brand-primary p-4 rounded-lg flex justify-between items-center border border-transparent hover:border-cyber-neon-pink/50 transition-all duration-300">
-                                    <div>
-                                        <p className="font-bold text-lg text-brand-light">{typeof session.scenarioId === 'string' ? (session.scenarioId) : (session.scenarioId?.name || session.scenarioId?.title || 'Multiplayer')}</p>
-                                        <p className="text-sm text-brand-subtle">Operator <span className="text-cyber-neon-pink">{typeof session.participants[0]?.userId === 'string' ? 'Unknown' : session.participants[0]?.userId?.username || 'Unknown'}</span> is waiting...</p>
-                                    </div>
-                                    <Button onClick={() => handleJoinSession(session._id)} variant="secondary" disabled={isLoading}>
-                                        Infiltrate
-                                    </Button>
-                                </div>
-                            ))
-                        )}
+                    <div className="mb-4 flex justify-between items-center">
+                        <p className="text-sm text-brand-subtle">Join an existing operation with a room code.</p>
+                        <div>
+                            <Button onClick={async () => {
+                                if (!selectedRole) {
+                                    setError('Please select a role on the left before joining by code.');
+                                    return;
+                                }
+                                const code = window.prompt('Enter room code to join:');
+                                if (code === null) return;
+                                try {
+                                    setIsLoading(true);
+                                    const session = await multiplayerService.joinByCode(code.trim(), selectedRole);
+                                    navigate(`/multiplayer/${session._id}`);
+                                } catch (err) {
+                                    setError('No session with that code was found, or the code is invalid.');
+                                } finally {
+                                    setIsLoading(false);
+                                }
+                            }} variant="secondary">Join by Code</Button>
+                        </div>
                     </div>
+
                 </div>
             </div>
 
