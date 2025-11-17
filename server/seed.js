@@ -26,10 +26,29 @@ async function run() {
     console.log('Connected to MongoDB for manual seeding');
 
     // Force reseeding by clearing existing data
-    const { Scenario, User } = await import('./models/Scenario.js');
+    // const { Scenario, User } = await import('./models/Scenario.js');
+    // await Scenario.deleteMany({});
+    // await User.deleteMany({});
+    // console.log('Cleared existing data');
+        // Import models robustly (works for default or named exports, and handles User being in a separate file)
+    const scenarioMod = await import('./models/Scenario.js');
+    const userMod = await import('./models/User.js').catch(() => null);
+
+    // resolve Scenario and User whether they are default or named exports
+    const Scenario = scenarioMod.default || scenarioMod.Scenario || scenarioMod.model || scenarioMod;
+    const User = (userMod && (userMod.default || userMod.User)) || scenarioMod.User || null;
+
+    if (!Scenario) {
+      throw new Error('Unable to load Scenario model (check ./models/Scenario.js exports)');
+    }
+    if (!User) {
+      throw new Error('Unable to load User model (check ./models/User.js exports)');
+    }
+
     await Scenario.deleteMany({});
     await User.deleteMany({});
     console.log('Cleared existing data');
+
 
     // Run the seeder
     await seedDatabase();
