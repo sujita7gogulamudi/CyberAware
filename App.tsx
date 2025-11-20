@@ -16,22 +16,23 @@ import Loader from './components/ui/Loader';
 import { Icon } from './components/ui/Icon';
 import Button from './components/ui/Button';
 import ThemeToggle from './components/ui/ThemeToggle';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 const TOTAL_QUESTIONS = 5;
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
-    const token = localStorage.getItem('token');
+    const { isAuthenticated } = useAuth();
     const location = useLocation();
-    
-    if (!token) {
+
+    if (!isAuthenticated) {
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
-    
+
     return children;
 };
 
 const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [theme, setTheme] = useState<'light' | 'dark'>(() => 
+    const [theme, setTheme] = useState<'light' | 'dark'>(() =>
         document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     );
 
@@ -87,7 +88,7 @@ const SimulationRoute: React.FC = () => {
     const handleScenarioComplete = async (result: ScenarioResult) => {
         const newResults = [...results, result];
         setResults(newResults);
-        
+
         try {
             const updatedStats = await userService.updateUserStats(result);
             setUserStats(updatedStats);
@@ -181,7 +182,7 @@ const ScreenWrapper: React.FC = () => {
             } />
             <Route path="/dashboard" element={
                 <PrivateRoute>
-                    <DashboardScreen 
+                    <DashboardScreen
                         stats={userStats}
                         onBack={() => navigate('/')}
                     />
@@ -253,9 +254,11 @@ const ResultsRoute: React.FC = () => {
 
 const App: React.FC = () => {
     return (
-        <MainLayout>
-            <ScreenWrapper />
-        </MainLayout>
+        <AuthProvider>
+            <MainLayout>
+                <ScreenWrapper />
+            </MainLayout>
+        </AuthProvider>
     );
 };
 

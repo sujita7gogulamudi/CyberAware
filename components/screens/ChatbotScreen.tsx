@@ -51,15 +51,17 @@ const ChatbotScreen: React.FC<ChatbotScreenProps> = ({ onBack }) => {
 
     return (
         <div className="w-full min-h-screen bg-brand-primary">
+            <div className="absolute left-5 top-5">
+                <Button
+                    onClick={onBack}
+                    variant="secondary"
+                    className="px-4 py-2"
+                >
+                    Home
+                </Button>
+            </div>
             <div className="w-full max-w-7xl mx-auto p-6">
                 <header className="mb-8 relative">
-                    <Button
-                        onClick={onBack}
-                        variant="secondary"
-                        className="absolute left-0 top-0 px-4 py-2"
-                    >
-                        Home
-                    </Button>
                     <div className="text-center">
                         <div className="flex justify-center items-center gap-4 mb-4">
                             <Icon name="chat-bubble" className="w-12 h-12 text-brand-accent" />

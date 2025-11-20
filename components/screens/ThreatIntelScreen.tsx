@@ -427,6 +427,12 @@ const ThreatIntelScreen: React.FC<ThreatIntelScreenProps> = ({ onBack }) => {
 
     return (
         <div className="w-full max-w-6xl mx-auto animate-fade-in-down p-4">
+            <div className="absolute left-5 top-5">
+            <Button onClick={onBack} variant="secondary">
+                {/* <Icon name="arrow-left" className="w-5 h-5" /> */}
+                Home
+            </Button>
+            </div>
             <header className="text-center mb-10">
                 <div className="flex justify-center items-center gap-4 mb-2">
                     <Icon name="brain" className="w-12 h-12 text-brand-accent" />
@@ -475,12 +481,6 @@ const ThreatIntelScreen: React.FC<ThreatIntelScreenProps> = ({ onBack }) => {
                         </div>
                     </Card>
                 ))}
-            </div>
-
-            <div className="text-center mt-12">
-                <Button onClick={onBack} variant="secondary">
-                    Back to Home
-                </Button>
             </div>
 
             {selectedAttack && (

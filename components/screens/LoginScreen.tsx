@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import Card from '../ui/Card';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import Button from '../ui/Button';
+import Card from '../ui/Card';
 import { Icon } from '../ui/Icon';
 import Loader from '../ui/Loader';
 
-const LoginScreen = () => {
-  const navigate = useNavigate();
+const LoginScreen: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login, register } = useAuth();
+
+  const from = location.state?.from?.pathname || '/';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,29 +25,16 @@ const LoginScreen = () => {
     setLoading(true);
 
     try {
-      const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-      const response = await fetch(`http://localhost:4000${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ username, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Authentication failed');
+      if (isLogin) {
+        await login(username, password);
+      } else {
+        await register(username, password);
       }
 
-      // Store token and user data
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-
       // Redirect to home
-      navigate('/home');
+      navigate(from, { replace: true });
     } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+      setError(err.message || 'Authentication failed');
     } finally {
       setLoading(false);
     }
