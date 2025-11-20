@@ -33,7 +33,9 @@ interface DashboardStats {
   }>;
 }
 
-const BACKEND_URL = (globalThis as any)?.__CYBERAWARE_BACKEND_URL || 'http://localhost:4000';
+import { API_BASE_URL } from './config';
+
+const BACKEND_URL = API_BASE_URL;
 
 export const trainingPersistenceService = {
   // Save current training progress
@@ -54,7 +56,7 @@ export const trainingPersistenceService = {
           progress
         })
       });
-      
+
       // Check for token refresh
       const newToken = response.headers.get('X-New-Token');
       if (newToken) {
@@ -178,14 +180,14 @@ export const trainingPersistenceService = {
     } catch (error) {
       console.error('Failed to fetch dashboard stats:', error);
       // Return empty stats as fallback
-        return {
-          score: 0,
-          totalScenarios: 0,
-          correctScenarios: 0,
-          streaks: { current: 0, max: 0 },
-          performanceByType: {},
-          history: []
-        };
+      return {
+        score: 0,
+        totalScenarios: 0,
+        correctScenarios: 0,
+        streaks: { current: 0, max: 0 },
+        performanceByType: {},
+        history: []
+      };
     }
   },
 
