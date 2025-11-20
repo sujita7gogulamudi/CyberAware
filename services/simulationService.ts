@@ -2,7 +2,9 @@ import { SimulationScenario, SimulationType } from '../types';
 import { staticScenarios } from './staticScenarios';
 import { getAuthHeaders } from './authService';
 
-const BACKEND_URL = (globalThis as any)?.__CYBERAWARE_BACKEND_URL || 'http://localhost:4000';
+import { API_BASE_URL } from './config';
+
+const BACKEND_URL = API_BASE_URL;
 
 // Fisher-Yates shuffle algorithm to randomize scenario order
 const shuffleArray = <T>(array: T[]): T[] => {
@@ -21,8 +23,8 @@ export const getScenarios = async (
     // Try to fetch from backend API first
     try {
         const url = `${BACKEND_URL}/api/scenarios?type=${encodeURIComponent(type)}&count=${encodeURIComponent(String(count))}`;
-    const headers = getAuthHeaders();
-    const res = await fetch(url, { cache: 'no-store', headers });
+        const headers = getAuthHeaders();
+        const res = await fetch(url, { cache: 'no-store', headers });
         if (res.ok) {
             const json = await res.json();
             if (Array.isArray(json.scenarios) && json.scenarios.length > 0) {
@@ -40,7 +42,7 @@ export const getScenarios = async (
         console.error(`No static scenarios found for type: ${type}`);
         throw new Error(`Scenario module for '${type}' is currently unavailable.`);
     }
-    
+
     const shuffled = shuffleArray(availableScenarios);
 
     // If we don't have enough unique scenarios, we can repeat them to meet the count.
@@ -52,6 +54,6 @@ export const getScenarios = async (
         }
         return shuffleArray([...shuffled, ...extras]); // Re-shuffle to mix repeated items
     }
-    
+
     return shuffled.slice(0, count);
 };

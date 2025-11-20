@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
-import MultiplayerScenario from '../server/models/MultiplayerScenario.js';
-import MultiplayerSession from '../server/models/MultiplayerSession.js';
-import User from '../server/models/User.js';
+import MultiplayerScenario from '../models/MultiplayerScenario.js';
+import MultiplayerSession from '../models/MultiplayerSession.js';
+import User from '../models/User.js';
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/cyberaware';
 

@@ -3,7 +3,8 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 // Initialize the Gemini API
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 if (!process.env.GEMINI_API_KEY) {
-    throw new Error('GEMINI_API_KEY environment variable is not set');
+    // throw new Error('GEMINI_API_KEY environment variable is not set');
+    console.error('GEMINI_API_KEY environment variable is not set');
 }
 const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
@@ -14,6 +15,7 @@ const CYBERSECURITY_CONTEXT = `You are an expert cybersecurity assistant. Your r
 - Help users understand various types of cyber threats and how to protect against them
 - Do not provide information about hacking or exploiting systems
 - Only provide ethical and legal security advice
+- Make your responses short, simple, concise and precise
 - If asked about application-specific issues, redirect users to appropriate support channels`;
 
 export async function askCyberSecurityQuestion(question: string): Promise<string> {

@@ -28,7 +28,9 @@ interface MultiplayerSession {
   };
 }
 
-const API_URL = 'http://localhost:4000/api/multiplayer';
+import { API_BASE_URL } from './config';
+
+const API_URL = `${API_BASE_URL}/api/multiplayer`;
 
 export const multiplayerService = {
   async createSession(scenarioId: string, role: string, config: any, mode?: 'mitm' | 'live' | 'support') {

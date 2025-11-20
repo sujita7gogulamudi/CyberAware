@@ -37,12 +37,14 @@ export const getUser = (): UserStats => {
     }
 };
 
+import { API_BASE_URL } from './config';
+
 export const fetchUserStats = async (): Promise<UserStats> => {
     // Use non-hook helper to read token from localStorage in services
     // (hooks can only be used inside React components)
     const headers = getAuthHeaders();
     try {
-        const response = await fetch('http://localhost:4000/api/auth/profile', {
+        const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
             headers: {
                 ...headers,
             },
@@ -115,7 +117,7 @@ export const updateLocalStats = (result: ScenarioResult): UserStats => {
         selectedFlags: result.selectedFlagIds,
         totalFlags: result.scenario.redFlags.length
     };
-    
+
     stats.history = [...(stats.history || []).slice(-99), attempt];
 
     try {
@@ -123,14 +125,14 @@ export const updateLocalStats = (result: ScenarioResult): UserStats => {
     } catch (error) {
         console.error('Failed to save user to localStorage', error);
     }
-    
+
     return stats;
 };
 
 export const updateUserStats = async (result: ScenarioResult): Promise<UserStats> => {
     try {
         const headers = getAuthHeaders();
-        const response = await fetch('http://localhost:4000/api/user/dashboard-stats', {
+        const response = await fetch(`${API_BASE_URL}/api/user/dashboard-stats`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
