@@ -1,6 +1,7 @@
 {
   "name": "cyberaware-server",
   "version": "0.1.0",
+  "description": "Backend server for CyberAware cybersecurity training platform with AI integration, multiplayer support, and email authentication.",
   "private": true,
   "main": "index.js",
   "type": "module",
@@ -17,7 +18,8 @@
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^7.8.7"
+    "mongoose": "^7.8.7",
+    "nodemailer": "^7.0.12"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

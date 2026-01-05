@@ -33,10 +33,16 @@ export type IconName =
   | 'book'
   | 'code'
   | 'eye'
-    | 'users'
-    | 'swords'
-    | 'plus-circle'
-    | 'arrow-left';
+  | 'users'
+  | 'swords'
+  | 'plus-circle'
+  | 'arrow-left'
+  | 'key'
+  | 'link'
+  | 'alert-triangle'
+  | 'check-circle'
+  | 'chevron-right'
+  | 'rocket';
 
 
 // App state management

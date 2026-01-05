@@ -42,6 +42,48 @@ export const registerUser = async (username: string, password: string) => {
   }
 };
 
+export const initRegistration = async (email: string, password: string) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/register/init`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to send verification code');
+    }
+
+    return await response.json();
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const verifyRegistration = async (email: string, otp: string) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/register/verify`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, otp }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Verification failed');
+    }
+
+    return await response.json();
+  } catch (error) {
+    throw error;
+  }
+};
+
 export const refreshToken = async (token: string) => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {

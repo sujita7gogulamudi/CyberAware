@@ -4,6 +4,7 @@ import * as authService from '../services/authService';
 interface User {
     id: string;
     username: string;
+    email?: string;
     role: string;
 }
 
@@ -13,6 +14,8 @@ interface AuthContextType {
     isAuthenticated: boolean;
     login: (username: string, password: string) => Promise<void>;
     register: (username: string, password: string) => Promise<void>;
+    initRegistration: (email: string, password: string) => Promise<void>;
+    verifyRegistration: (email: string, otp: string) => Promise<void>;
     logout: () => void;
 }
 
@@ -104,6 +107,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         updateAuth(data.token, data.user, newExpiresAt);
     };
 
+    const initRegistration = async (email: string, password: string) => {
+        await authService.initRegistration(email, password);
+    };
+
+    const verifyRegistration = async (email: string, otp: string) => {
+        const data = await authService.verifyRegistration(email, otp);
+        const newExpiresAt = Date.now() + (24 * 60 * 60 * 1000);
+        updateAuth(data.token, data.user, newExpiresAt);
+    };
+
     const logout = () => {
         setToken(null);
         setUser(null);
@@ -114,7 +127,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, register, logout }}>
+        <AuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, register, initRegistration, verifyRegistration, logout }}>
             {children}
         </AuthContext.Provider>
     );

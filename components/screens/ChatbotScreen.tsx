@@ -84,7 +84,7 @@ const ChatbotScreen: React.FC<ChatbotScreenProps> = ({ onBack }) => {
                     {chatHistory.length > 0 && (
                         <div className="text-center mt-6">
                             <Button onClick={handleClearChat} variant="danger">
-                                Clear Chat History
+                                Clear Chat
                             </Button>
                         </div>
                     )}

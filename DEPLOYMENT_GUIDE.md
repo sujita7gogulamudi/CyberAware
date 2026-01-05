@@ -48,6 +48,19 @@ Deploy the `server` folder as a Node.js web service.
     *   `MONGO_URI`: The connection string from Step 1.
     *   `JWT_SECRET`: A strong, random string.
     *   `PORT`: Usually set automatically by the provider (e.g., `10000` or `8080`), but your code defaults to `4000` if not set.
+    *   `GMAIL_USER`: Your Gmail address for sending OTP emails.
+    *   `GMAIL_APP_PASSWORD`: Your Gmail app password (16 characters, no spaces).
+
+### Step 2.5: Gmail Setup for OTP Emails
+Before deploying, configure Gmail for email verification:
+1. **Enable 2-Factor Authentication** on your Gmail account at [Google Account Settings](https://myaccount.google.com/).
+2. **Generate App Password**:
+   - Go to Security → 2-Step Verification → App passwords
+   - Select "Mail" → "Other (custom name)" → Enter "CyberAware"
+   - Copy the 16-character password (remove any spaces)
+3. **Add to Environment Variables**:
+   - `GMAIL_USER=your-gmail@gmail.com`
+   - `GMAIL_APP_PASSWORD=abcd-efgh-ijkl-mnop`
     *   `CORS_ORIGIN`: The URL of your deployed Frontend (e.g., `https://my-app.vercel.app`). *Note: You may need to update `server/index.js` to use this env var in the CORS config.*
 
 ### Step 3: Frontend Hosting (e.g., Vercel, Netlify)
@@ -68,4 +81,5 @@ Deploy the root folder (Vite app).
     };
     app.use(cors(corsOptions));
     ```
-2.  **Frontend Config**: Ensure `.env` (or Vercel env vars) has the correct `VITE_BACKEND_URL`.
+2.  **Gmail Configuration**: Set up Gmail app password for OTP email functionality (see Step 2.5).
+3.  **Frontend Config**: Ensure `.env` (or Vercel env vars) has the correct `VITE_BACKEND_URL`.
