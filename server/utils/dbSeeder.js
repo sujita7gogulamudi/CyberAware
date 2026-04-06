@@ -162,16 +162,19 @@ export async function seedDatabase() {
       const defaultUsers = [
         {
           username: 'admin',
+          email: 'admin@cyberaware.com',
           password: await User.hashPassword('admin123'),
           role: 'admin'
         },
         {
           username: 'user1',
+          email: 'user1@cyberaware.com',
           password: await User.hashPassword('test123'),
           role: 'user'
         },
         {
           username: 'user2',
+          email: 'user2@cyberaware.com',
           password: await User.hashPassword('test123'),
           role: 'user'
         }
